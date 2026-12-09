@@ -1,0 +1,227 @@
+import _thread
+import asyncio
+import gc
+import time
+import sys
+import io
+from machine import Pin
+from lcd import Screen
+from market import OVERALL
+
+screen = Screen()
+screen.show(["Portfolio", "Starting display"])
+
+
+stage = 'Startup'
+state_lock = _thread.allocate_lock()
+state = {'pages': {}, 'keys': [], 'status': None, 'progress': None, 'synced': False}
+
+
+REFRESH_SECONDS = 30 * 60
+RETRY_SECONDS = 60
+
+
+def imported_pages(positions):
+    costs = {}
+    for p in positions:
+        broker = p['broker']
+        account = p.get('account', '') if broker == 'Trading 212' else ''
+        pie = p.get('pie', '') if account else ''
+        for name in ((pie, '') if pie else ('',)):
+            key = (broker, account, p['currency'], name)
+            costs[key] = costs.get(key, 0) + p['cost']
+    pages = {}
+    for key, cost in costs.items():
+        broker, account, currency, pie = key
+        tag = 'ISA' if account == 'Stocks ISA' else account
+        title = (pie or 'Imported Pies') if account else broker
+        pages[key] = [title, tag or broker, 'Invested: %s %.2f' % (currency, cost), 'Waiting for quotes']
+    cost_line = 'Waiting for exchange rates'
+    if all(p['currency'] == 'GBP' for p in positions):
+        cost_line = 'Invested: GBP %.2f' % sum(p['cost'] for p in positions)
+    pages[OVERALL] = [OVERALL[0], 'All imported holdings', cost_line, 'Waiting for quotes']
+    return pages
+
+
+def build_pages(groups, previous):
+    pages = {}
+    for key, g in groups.items():
+        broker, account, currency, pie = key
+        tag = 'ISA' if account == 'Stocks ISA' else account
+        title = (pie or 'Imported Pies') if account else broker
+        if g['errors']:
+            old = previous.get(key)
+            if isinstance(old, tuple):
+                pages[key] = old[:6] + ('Err: ' + g['errors'][0], old[7])
+            else:
+                base = old[:3] if isinstance(old, list) else [title, tag or broker, '']
+                pages[key] = base + ['No quote: ' + g['errors'][0]]
+            continue
+        value, cost = g['value'], g['cost']
+        epoch_offset = 946684800 if time.gmtime(0)[0] == 2000 else 0
+        stamp = time.gmtime(g['asof'] - epoch_offset)
+        stamp_text = '%02d/%02d %02d:%02d UTC' % (stamp[2], stamp[1], stamp[3], stamp[4])
+        pages[key] = (title, currency, value, value-g['previous'], value-cost, cost, stamp_text, tag)
+    return pages
+
+
+def progress(completed, total, symbol):
+    with state_lock:
+        state['progress'] = (completed, total, symbol)
+
+
+async def refresh(positions):
+    global stage
+    stage = 'Load configuration'
+    import network
+    import ntptime
+    from market import refresh_quotes
+    import wifi
+    stage = 'Connect Wi-Fi'
+    wlan = network.WLAN(network.STA_IF)
+    wlan.active(True)
+    if not wlan.isconnected():
+        with state_lock:
+            state['status'] = ['Portfolio', 'Connecting Wi-Fi']
+        try:
+            wlan.disconnect()
+        except OSError:
+            pass
+        wlan.connect(wifi.SSID, wifi.PASSWORD)
+        for _ in range(40):
+            if wlan.isconnected():
+                break
+            await asyncio.sleep_ms(500)
+        if not wlan.isconnected():
+            raise OSError('Wi-Fi unavailable')
+    stage = 'Sync clock'
+    if time.gmtime()[0] < 2024 or not state["synced"]:
+        ntptime.settime()
+        state["synced"] = True
+    stage = 'Fetch quotes'
+    with state_lock:
+        state['status'] = None
+    groups = await refresh_quotes(positions, progress)
+    stage = 'Build account pages'
+    with state_lock:
+        state['pages'] = build_pages(groups, state['pages'])
+        state['progress'] = None
+
+
+async def refresh_loop(positions):
+    while True:
+        delay = REFRESH_SECONDS
+        try:
+            await refresh(positions)
+        except Exception as exc:
+            delay = RETRY_SECONDS
+            trace = io.StringIO()
+            sys.print_exception(exc, trace)
+            diagnostic = trace.getvalue()
+            print(stage, diagnostic)
+            location = ''
+            for line in diagnostic.splitlines():
+                if line.strip().startswith('File "'):
+                    location = line.strip().split(', in ')[0].replace('File "', '').replace('", line ', ':')
+            with state_lock:
+                state['status'] = [stage, type(exc).__name__, str(exc), location]
+                state['progress'] = None
+        finally:
+            gc.collect()
+        await asyncio.sleep(delay)
+
+
+def display_loop():
+    button = Pin(0, Pin.IN, Pin.PULL_UP)
+    selected = None
+    pressed = not button.value()
+    raw = pressed
+    changed = time.ticks_ms()
+    press_at = changed
+    long_handled = False
+    paused = False
+    switch_at = changed
+    while True:
+        with state_lock:
+            keys = state['keys']
+            pages = state['pages']
+            progress_now = state['progress']
+            status_now = state['status']
+        advance = False
+        sample = not button.value()
+        now = time.ticks_ms()
+        if sample != raw:
+            raw = sample
+            changed = now
+        if raw != pressed and time.ticks_diff(now, changed) >= 35:
+            pressed = raw
+            if pressed:
+                press_at = now
+                long_handled = False
+            elif not long_handled:
+                advance = True
+        if pressed and not long_handled and time.ticks_diff(now, press_at) >= 600:
+            paused = not paused
+            long_handled = True
+            switch_at = time.ticks_add(now, 8000)
+
+        if keys:
+            if selected not in keys:
+                selected = keys[0]
+                switch_at = time.ticks_add(now, 8000)
+            elif advance or (not paused and time.ticks_diff(now, switch_at) >= 0):
+                selected = keys[(keys.index(selected) + 1) % len(keys)]
+                switch_at = time.ticks_add(now, 8000)
+            page = pages.get(selected)
+            if isinstance(page, tuple):
+                day = round(page[3], 2)
+                screen.led(0, 20, 0) if day > 0 else screen.led(20, 0, 0) if day < 0 else screen.led(0, 0, 0)
+                if progress_now:
+                    done, total, _ = progress_now
+                    page = page[:6] + ('Updating %d/%d' % (done, total), page[7])
+                elif status_now:
+                    page = page[:6] + ('Refresh delayed', page[7])
+                nav = '%d/%d%s' % (keys.index(selected) + 1, len(keys), ' ||' if paused else '')
+                screen.portfolio(*(page + (nav,)))
+            elif page is not None:
+                screen.led(0, 0, 0)
+                if progress_now:
+                    done, total, symbol = progress_now
+                    screen.show(page[:3] + ['Quotes %d/%d  %s' % (done, total, symbol)])
+                elif status_now:
+                    screen.show(page[:3] + [status_now[0] + ' delayed'])
+                else:
+                    screen.show(page)
+        elif progress_now:
+            screen.led(0, 0, 0)
+            screen.progress(*progress_now)
+        elif status_now:
+            screen.led(0, 0, 0)
+            screen.show(status_now)
+        time.sleep_ms(50)
+
+
+def network_worker(positions):
+    asyncio.run(refresh_loop(positions))
+
+
+def main():
+    import json
+    with open('portfolio.json') as f:
+        positions = json.load(f)['positions']
+    if not positions:
+        raise ValueError('Empty portfolio')
+    pages = imported_pages(positions)
+    state['pages'] = pages
+    state['keys'] = sorted(pages, key=lambda k: (k != OVERALL, k[0] != 'Trading 212', k[0], k[1] != 'Stocks ISA', k[1], k[2], k[3]))
+    _thread.stack_size(32768)
+    _thread.start_new_thread(network_worker, (positions,))
+    display_loop()
+
+
+try:
+    main()
+except Exception as exc:
+    sys.print_exception(exc)
+    screen.led(0, 0, 0)
+    screen.show(['Portfolio', 'Startup error', str(exc)])

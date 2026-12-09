@@ -1,0 +1,7 @@
+board/wifi.py
+board/lcd_config.py
+board/portfolio.json
+portfolio.json
+**/__pycache__/
+*.pyc
+.DS_Store

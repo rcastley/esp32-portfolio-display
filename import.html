@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portfolio import — ESP32-S3-LCD-1.47</title>
+<style>
+:root{
+  --bg:#EEF2F3;--surface:#FFFFFF;--surface-2:#F4F7F8;--ink:#101B25;--muted:#52646E;
+  --accent:#B38322;--ok:#17694A;--ok-bg:#E6F4EE;--danger:#B83A2F;--danger-bg:#FCECEB;
+  --line:#D4DEE2;--focus:#175C50;--btn:#101B25;--btn-ink:#F2F3E9;
+  --lcd-bg:#101B25;--lcd-ink:#F2F3E9;--lcd-muted:#A5B4BA;--lcd-line:#384650;--lcd-gold:#EACB88;--lcd-mint:#91E5B8;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0D161F;--surface:#14202C;--surface-2:#1B2A38;--ink:#F2F3E9;--muted:#98A9B0;
+    --accent:#EACB88;--ok:#91E5B8;--ok-bg:#17322A;--danger:#FF9C91;--danger-bg:#3A1F23;
+    --line:#293A47;--focus:#EACB88;--btn:#EACB88;--btn-ink:#101B25;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{
+  font:14px/1.45 var(--sans);color:var(--ink);background:var(--bg);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+
+/* Top bar */
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-bar{width:3px;height:18px;background:var(--accent);border-radius:1px;flex-shrink:0}
+.brand h1{margin:0;font-size:16px;font-weight:650;letter-spacing:-0.02em;white-space:nowrap}
+.brand span{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:6px;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+  cursor:pointer;font-weight:500;white-space:nowrap;
+}
+.btn:hover:not(:disabled){border-color:var(--muted)}
+.btn-primary{background:var(--btn);color:var(--btn-ink);border-color:transparent;font-weight:600}
+.btn-primary:hover:not(:disabled){opacity:.9}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-sm{padding:4px 9px;font-size:12px}
+.btn-danger{color:var(--danger);border-color:transparent;background:transparent;padding:4px 8px;font-size:12px;border-radius:5px;cursor:pointer;font-weight:500}
+.btn-danger:hover{background:var(--danger-bg)}
+.file-trigger{position:relative;overflow:hidden}
+.file-trigger input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.file-trigger:focus-within,.dropzone:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+
+/* Main split workbench */
+.workbench{display:grid;grid-template-columns:368px minmax(0,1fr);flex:1;min-height:0}
+
+/* Left rail */
+aside{
+  background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:16px 18px;gap:16px;overflow-y:auto;min-height:0;
+}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px}
+.panel-head h2{margin:0;font-size:14px;font-weight:650;letter-spacing:-0.01em}
+.panel-head span{font-size:12px;color:var(--muted)}
+
+.form-grid{display:grid;gap:10px}
+.field{display:grid;gap:4px}
+.field label{font-size:12px;color:var(--muted);font-weight:500}
+.field select,.search{
+  width:100%;padding:7px 9px;border-radius:6px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);
+}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:7px}
+.seg button{
+  border:0;background:transparent;padding:6px 8px;border-radius:5px;cursor:pointer;
+  font-weight:500;color:var(--muted);
+}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.row-2{display:grid;grid-template-columns:1fr 96px;gap:8px}
+
+.dropzone{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  padding:12px 13px;border:1.5px dashed var(--line);border-radius:8px;
+  background:var(--surface-2);cursor:pointer;transition:border-color .15s,background .15s;
+}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:var(--surface)}
+.dropzone strong{font-size:13px;font-weight:600}
+.dropzone span{font-size:12px;color:var(--muted)}
+.dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.hint{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+
+/* Authentic 320x172 ESP32-S3-LCD-1.47B preview */
+.device-wrap{padding-top:14px;border-top:1px solid var(--line)}
+.bezel{
+  position:relative;background:#090D11;padding:10px 14px 10px 10px;border-radius:14px;
+  border:1px solid #26323B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+}
+.led-dot{
+  position:absolute;right:5px;top:50%;transform:translateY(-50%);
+  width:4px;height:4px;border-radius:50%;background:#32424E;
+}
+.led-dot.ready{background:var(--lcd-mint);box-shadow:0 0 6px var(--lcd-mint)}
+.lcd{
+  aspect-ratio:320/172;width:100%;background:var(--lcd-bg);color:var(--lcd-ink);
+  border-radius:6px;padding:9px 11px 7px;display:flex;flex-direction:column;justify-content:space-between;
+  font-variant-numeric:tabular-nums;overflow:hidden;
+}
+.lcd-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lcd-title{display:flex;align-items:center;gap:6px;min-width:0}
+.lcd-bar{width:2.5px;height:12px;background:var(--lcd-gold);flex-shrink:0}
+.lcd-name{font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd-unit{font-size:10px;color:var(--lcd-muted);white-space:nowrap}
+.lcd-balance-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:4px 0 6px;border-bottom:1px solid var(--lcd-line)}
+.lcd-balance{font-size:21px;font-weight:650;letter-spacing:-0.02em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd-nav-badge{font-size:10px;color:var(--lcd-muted);white-space:nowrap}
+.lcd-metrics{display:grid;grid-template-columns:1fr 1fr;padding:5px 0;border-bottom:1px solid var(--lcd-line)}
+.lcd-col{display:flex;flex-direction:column;gap:1px}
+.lcd-col:first-child{padding-right:8px;border-right:1px solid var(--lcd-line)}
+.lcd-col:last-child{padding-left:10px}
+.lcd-label{font-size:10px;color:var(--lcd-muted)}
+.lcd-val{font-size:14px;font-weight:600;color:var(--lcd-ink)}
+.lcd-foot{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--lcd-muted);padding-top:4px}
+.lcd-nav{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.lcd-nav .pager{display:flex;align-items:center;gap:6px}
+.lcd-nav button{
+  padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface-2);cursor:pointer;font-size:12px;
+}
+.lcd-nav button:disabled{opacity:.35;cursor:not-allowed}
+.lcd-nav span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Right holdings workspace */
+main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);flex-shrink:0;flex-wrap:wrap;
+}
+.tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:1px}
+.tab{
+  border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
+  padding:5px 10px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.tab[aria-selected="true"]{background:var(--btn);color:var(--btn-ink);border-color:transparent;font-weight:600}
+.tools-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.search{width:190px;padding:5px 9px;font-size:13px}
+
+.table-pane{flex:1;overflow:auto;min-height:0;padding:12px 18px 18px}
+.table-wrap{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+thead th{
+  position:sticky;top:0;z-index:2;background:var(--surface);
+  text-align:left;padding:9px 12px;font-size:12px;font-weight:600;color:var(--muted);
+  border-bottom:1px solid var(--line);
+}
+thead th.num,td.num{text-align:right}
+tbody tr.group-row td{
+  background:var(--surface-2);padding:0;border-bottom:1px solid var(--line);
+}
+.group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px 7px 10px}
+.group-toggle{
+  display:flex;align-items:center;gap:10px;flex:1;min-width:0;
+  border:0;background:transparent;padding:2px 4px;border-radius:5px;cursor:pointer;
+  text-align:left;font-weight:600;font-size:13px;color:var(--ink);
+}
+.group-toggle:hover .group-chev{border-color:var(--accent);color:var(--accent)}
+.group-toggle:hover .group-action{color:var(--ink)}
+.group-chev{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:22px;height:22px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface);color:var(--muted);flex-shrink:0;
+  transition:transform .14s ease,border-color .14s,color .14s;
+}
+.group-toggle[aria-expanded="true"] .group-chev svg{transform:rotate(90deg)}
+.group-chev svg{transition:transform .14s ease}
+.group-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.group-meta{font-weight:400;color:var(--muted);font-size:12px;white-space:nowrap}
+.group-action{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted);padding-right:4px;white-space:nowrap}
+tbody tr.pos-row td{padding:6px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+tbody tr.pos-row td:first-child{padding-left:44px;color:var(--muted);font-size:13px}
+tbody tr.pos-row:hover td{background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+.no-match td{padding:28px 16px;text-align:center;color:var(--muted);background:var(--surface)}
+.sym-input{
+  width:11em;padding:4px 7px;border:1px solid var(--line);border-radius:5px;
+  background:var(--surface-2);font:500 13px/1.2 var(--mono);color:var(--ink);
+}
+.sym-input.invalid{border-color:var(--danger);background:var(--danger-bg)}
+.sym-badge{font-size:11px;color:var(--ok);margin-left:6px;font-weight:500}
+
+.empty{
+  height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:32px;color:var(--muted);max-width:46ch;margin:0 auto;
+}
+.empty h3{margin:0 0 6px;color:var(--ink);font-size:16px;font-weight:650}
+.empty p{margin:0 0 14px;font-size:13px;line-height:1.55}
+
+/* Bottom status bar */
+footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 18px;background:var(--surface);border-top:1px solid var(--line);
+  font-size:12px;color:var(--muted);flex-shrink:0;
+}
+#status{margin:0;color:var(--ink)}
+#status.err{color:var(--danger);font-weight:500}
+#status.ok{color:var(--ok);font-weight:500}
+.summary-stats{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Built-in Help dialog */
+dialog{
+  max-width:640px;width:calc(100% - 32px);max-height:85dvh;padding:0;border-radius:10px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  box-shadow:0 20px 50px rgba(0,0,0,.28);
+}
+dialog::backdrop{background:rgba(10,16,22,.58)}
+.dlg-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid var(--line);
+}
+.dlg-head h2{margin:0;font-size:15px;font-weight:650}
+.dlg-tabs{display:flex;gap:6px;padding:10px 18px 0;border-bottom:1px solid var(--line);background:var(--surface-2);overflow-x:auto}
+.dlg-tabs button{
+  border:0;border-bottom:2px solid transparent;background:transparent;
+  padding:6px 10px 9px;cursor:pointer;color:var(--muted);font-weight:500;font-size:13px;white-space:nowrap;
+}
+.dlg-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.dlg-body{padding:16px 18px 20px;overflow-y:auto;max-height:calc(85dvh - 110px);font-size:13px;line-height:1.55}
+.dlg-body h3{margin:14px 0 4px;font-size:13px;font-weight:650}
+.dlg-body h3:first-child{margin-top:0}
+.dlg-body p,.dlg-body ul{margin:0 0 10px;color:var(--muted)}
+.dlg-body ul{padding-left:18px}
+.dlg-body li{margin:4px 0}
+.dlg-body strong,.dlg-body code{color:var(--ink)}
+.dlg-body code{font:12px/1.3 var(--mono);background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.code-block{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
+  padding:9px 11px;margin:8px 0;font:12px/1.45 var(--mono);overflow-x:auto;
+}
+.code-block pre{margin:0;white-space:pre-wrap;word-break:break-all}
+
+@media (max-width:900px){
+  body{overflow:auto;height:auto}
+  .workbench{grid-template-columns:1fr;overflow:visible}
+  aside{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  .table-pane{overflow:visible;min-height:240px}
+  .brand span{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-bar" aria-hidden="true"></span>
+    <h1>Portfolio import</h1>
+    <span>ESP32-S3-LCD-1.47 local holdings builder</span>
+  </div>
+  <div class="top-actions">
+    <label class="btn file-trigger">Resume JSON<input type="file" id="restore" accept=".json"></label>
+    <button type="button" class="btn" id="openHelp">Help</button>
+    <button type="button" class="btn btn-primary" id="save" disabled>Download portfolio.json</button>
+  </div>
+</header>
+
+<div class="workbench">
+  <aside>
+    <div>
+      <div class="panel-head">
+        <h2>Add holdings</h2>
+        <span>Stays in this browser tab</span>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Broker</label>
+          <div class="seg" role="group" aria-label="Broker">
+            <button type="button" data-broker="Trading 212" aria-pressed="true">Trading 212</button>
+            <button type="button" data-broker="E*TRADE" aria-pressed="false">E*TRADE</button>
+          </div>
+          <select id="broker" hidden><option>Trading 212</option><option>E*TRADE</option></select>
+        </div>
+
+        <div class="row-2" id="brokerRow">
+          <div class="field" id="accountWrap">
+            <label>Trading 212 account</label>
+            <div class="seg" role="group" aria-label="Trading 212 account">
+              <button type="button" data-account="Stocks ISA" aria-pressed="true">Stocks ISA</button>
+              <button type="button" data-account="Invest" aria-pressed="false">Invest</button>
+            </div>
+            <select id="account" hidden>
+              <option>Stocks ISA</option>
+              <option>Invest</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="currency">Cost currency</label>
+            <select id="currency"><option>GBP</option><option>USD</option><option>EUR</option></select>
+          </div>
+        </div>
+
+        <label class="dropzone" id="dropzone">
+          <strong id="dropTitle">Select or drop Trading 212 Pie CSVs</strong>
+          <span id="dropSub">Re-importing a Pie replaces that Pie only and keeps your ticker edits.</span>
+          <input id="file" type="file" multiple accept=".csv,.xlsx">
+        </label>
+      </div>
+      <p class="hint" id="brokerHint">Choose Stocks ISA or Invest first, then select one or more Pie exports.</p>
+    </div>
+
+    <div class="device-wrap">
+      <div class="panel-head">
+        <h2>1.47&quot; display preview</h2>
+        <span id="previewMeta">Invested cost</span>
+      </div>
+      <div class="bezel" aria-label="ESP32-S3-LCD-1.47 screen preview">
+        <span class="led-dot" id="ledDot" aria-hidden="true"></span>
+        <div class="lcd">
+          <div class="lcd-top">
+            <div class="lcd-title">
+              <span class="lcd-bar" aria-hidden="true"></span>
+              <span class="lcd-name" id="lcdTitle">Overall total</span>
+            </div>
+            <span class="lcd-unit" id="lcdUnit">GBP</span>
+          </div>
+          <div class="lcd-balance-row">
+            <span class="lcd-balance" id="lcdBalance">£0.00</span>
+            <span class="lcd-nav-badge" id="lcdIndex">0/0</span>
+          </div>
+          <div class="lcd-metrics">
+            <div class="lcd-col">
+              <span class="lcd-label">Day change</span>
+              <span class="lcd-val" id="lcdDay">0.00</span>
+            </div>
+            <div class="lcd-col">
+              <span class="lcd-label">Open gain / loss</span>
+              <span class="lcd-val" id="lcdGain">0.00</span>
+            </div>
+          </div>
+          <div class="lcd-foot">
+            <span id="lcdReturn">Return 0.00%</span>
+            <span id="lcdStamp">Live on ESP32</span>
+          </div>
+        </div>
+      </div>
+      <div class="lcd-nav">
+        <div class="pager">
+          <button type="button" id="prevPage" disabled>Prev</button>
+          <button type="button" id="nextPage" disabled>Next</button>
+        </div>
+        <span id="pageCount">No pages yet</span>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar" id="toolbar" hidden>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Imported groups"></div>
+      <div class="tools-right">
+        <button type="button" class="btn btn-sm" id="toggleAll" hidden>Collapse all</button>
+        <input type="search" class="search" id="filter" placeholder="Filter symbol or Pie" aria-label="Filter holdings">
+      </div>
+    </div>
+
+    <div class="table-pane" id="tablePane">
+      <div class="empty" id="emptyState">
+        <h3>No holdings loaded yet</h3>
+        <p>Import Trading 212 Pie CSVs or an E*TRADE export on the left, or resume an existing <code>portfolio.json</code> from the top bar.</p>
+        <button type="button" class="btn" id="emptyHelp">Read import guide</button>
+      </div>
+      <div class="table-wrap" id="holdingsWrap" hidden>
+        <table id="holdingsTable">
+          <thead>
+            <tr>
+              <th>Account / Pie</th>
+              <th>Yahoo symbol</th>
+              <th class="num">Shares</th>
+              <th class="num">Invested cost</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer>
+      <p role="status" id="status">Ready. Files stay on this computer and are never uploaded.</p>
+      <span class="summary-stats" id="summaryStats">0 positions</span>
+    </footer>
+  </main>
+</div>
+
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <div class="dlg-head">
+    <h2 id="helpTitle">Import &amp; board guide</h2>
+    <button type="button" class="btn" id="closeHelp">Close</button>
+  </div>
+  <div class="dlg-tabs" role="tablist">
+    <button type="button" role="tab" data-help="overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" data-help="t212" aria-selected="false">Trading 212</button>
+    <button type="button" role="tab" data-help="etrade" aria-selected="false">E*TRADE</button>
+    <button type="button" role="tab" data-help="symbols" aria-selected="false">Yahoo symbols</button>
+    <button type="button" role="tab" data-help="board" aria-selected="false">ESP32 &amp; LED</button>
+  </div>
+  <div class="dlg-body" id="helpContent"></div>
+</dialog>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="stockplan.js"></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const groups = new Map();
+const collapsed = new Set();
+const symbolOverrides = new Map(); // broker|rawSymbol -> edited Yahoo symbol
+let activeTab = 'ALL';
+let previewIndex = 0;
+
+function csv(text) {
+  const rows = []; let row = [], cell = '', quoted = false;
+  text = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"' && quoted && text[i + 1] === '"') { cell += '"'; i++; }
+    else if (c === '"') { quoted = !quoted; }
+    else if (c === ',' && !quoted) { row.push(cell.trim()); cell = ''; }
+    else if (c === '\n' && !quoted) { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+    else { cell += c; }
+  }
+  if (quoted) throw Error('Unclosed quote in CSV.');
+  row.push(cell.trim()); rows.push(row); return rows;
+}
+
+// Keep global for stockplan.js
+function number(s) {
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s || '')) throw Error('Invalid number: ' + s);
+  const n = Number(s.replaceAll(',', ''));
+  if (!Number.isFinite(n)) throw Error('Number too large.');
+  return n;
+}
+
+function parse(text, broker, currency, account) {
+  const data = csv(text), norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const header = data.findIndex(row => row.some(s => ['ticker', 'symbol', 'slice'].includes(norm(s))));
+  if (header < 0) throw Error('Holdings header missing.');
+  const h = data[header].map(norm);
+  if (h.includes('action')) throw Error('Choose a holdings snapshot instead of a transaction history.');
+  const col = (...names) => h.findIndex(s => names.includes(s));
+  const ticker = col('ticker', 'symbol', 'slice'), qty = col('quantity', 'qty', 'shares', 'noofshares', 'numberofshares', 'ownedquantity');
+  const invested = h.findIndex(s => /^(invested|investedvalue|costbasis)(gbp|eur|usd)?$/.test(s));
+  const paid = col('pricepaid', 'averageprice', 'averagepricepaid');
+  if (qty < 0 || (invested < 0 && paid < 0)) throw Error('Missing share quantity or cost column. Open Help for supported headers.');
+  const label = data[header][invested >= 0 ? invested : paid];
+  const unit = label.match(/\b(GBP|EUR|USD)\b/i);
+  if ((unit && unit[1].toUpperCase() !== currency) || (label.includes('$') && currency !== 'USD')) {
+    throw Error('Selected cost currency conflicts with the CSV header.');
+  }
+  const positions = [];
+  for (const row of data.slice(header + 1)) {
+    const rawSymbol = (row[ticker] || '').toUpperCase();
+    if (!row.some(Boolean) || /^(?:TOTAL(?:S| VALUE)?|CASH(?: BALANCE)?)$/.test(rawSymbol)) continue;
+    if (!/^[A-Z0-9][A-Z0-9.^=-]{0,19}$/.test(rawSymbol)) throw Error('Unrecognised holding or footer: ' + rawSymbol + '. Review the CSV.');
+    const shares = number(row[qty]); if (!shares) continue;
+    const cost = invested >= 0 ? number(row[invested]) : shares * number(row[paid]);
+    const override = symbolOverrides.get(broker + '|' + rawSymbol);
+    const london = broker === 'Trading 212' && ['VUAG', 'VUSA', 'VWRP'].includes(rawSymbol);
+    const symbol = override || (london ? rawSymbol + '.L' : rawSymbol);
+    positions.push({ broker, symbol, rawSymbol, shares, cost, currency, kept: Boolean(override) });
+  }
+  if (broker === 'Trading 212') {
+    if (!['Stocks ISA', 'Invest'].includes(account)) throw Error('Choose the Trading 212 account first.');
+    const total = data.slice(header + 1).find(row => /^totals?$/i.test(row[ticker]));
+    const pie = total?.[col('name')]?.trim() || window.prompt('Enter the Pie name for this file:')?.trim();
+    if (!pie) throw Error('A Pie name is required.');
+    for (const p of positions) Object.assign(p, { account, pie });
+  }
+  if (!positions.length) throw Error('No open positions found.');
+  return positions;
+}
+
+function groupKey(p) { return JSON.stringify([p.broker, p.account || '', p.pie || '']); }
+function groupLabel(p) { return p.pie ? (p.account === 'Stocks ISA' ? 'ISA' : p.account) + ' / ' + p.pie : p.broker; }
+
+function setStatus(msg, kind = '') {
+  const s = el('status');
+  s.textContent = msg;
+  s.className = kind;
+}
+
+function fmtMoney(currency, val) {
+  const sym = { GBP: '£', EUR: '€', USD: '$' }[currency] || '';
+  return sym + Number(val).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function buildPreviewPages() {
+  const positions = [...groups.values()].flat();
+  if (!positions.length) return [];
+  const costs = new Map();
+  for (const p of positions) {
+    const broker = p.broker;
+    const account = broker === 'Trading 212' ? (p.account || '') : '';
+    const pie = account ? (p.pie || '') : '';
+    for (const name of (pie ? [pie, ''] : [''])) {
+      const key = JSON.stringify([broker, account, p.currency, name]);
+      costs.set(key, (costs.get(key) || 0) + p.cost);
+    }
+  }
+  const entries = [...costs.entries()].map(([k, cost]) => {
+    const [broker, account, currency, pie] = JSON.parse(k);
+    const tag = account === 'Stocks ISA' ? 'ISA' : account;
+    const title = account ? (pie || 'Imported Pies') : broker;
+    return {
+      sort: [1, broker !== 'Trading 212' ? 1 : 0, broker, account !== 'Stocks ISA' ? 1 : 0, account, currency, pie],
+      title,
+      unit: (tag ? tag + ' / ' : '') + currency,
+      balance: fmtMoney(currency, cost),
+      stamp: 'Cost basis only'
+    };
+  });
+  const allGbp = positions.every(p => p.currency === 'GBP');
+  const totalGbp = positions.reduce((a, p) => a + p.cost, 0);
+  entries.push({
+    sort: [0, 0, '', 0, '', 'GBP', ''],
+    title: 'Overall total',
+    unit: 'GBP',
+    balance: allGbp ? fmtMoney('GBP', totalGbp) : 'FX on board',
+    stamp: allGbp ? 'Cost basis only' : 'Multi-currency'
+  });
+  entries.sort((a, b) => {
+    for (let i = 0; i < a.sort.length; i++) {
+      if (a.sort[i] < b.sort[i]) return -1;
+      if (a.sort[i] > b.sort[i]) return 1;
+    }
+    return 0;
+  });
+  return entries;
+}
+
+function renderPreview() {
+  const pages = buildPreviewPages();
+  const has = pages.length > 0;
+  el('ledDot').classList.toggle('ready', has);
+  el('prevPage').disabled = pages.length <= 1;
+  el('nextPage').disabled = pages.length <= 1;
+  if (!has) {
+    el('lcdTitle').textContent = 'Overall total';
+    el('lcdUnit').textContent = 'GBP';
+    el('lcdBalance').textContent = '£0.00';
+    el('lcdIndex').textContent = '0/0';
+    el('lcdStamp').textContent = 'Import to preview';
+    el('pageCount').textContent = 'No pages yet';
+    return;
+  }
+  previewIndex = ((previewIndex % pages.length) + pages.length) % pages.length;
+  const page = pages[previewIndex];
+  el('lcdTitle').textContent = page.title;
+  el('lcdUnit').textContent = page.unit;
+  el('lcdBalance').textContent = page.balance;
+  el('lcdIndex').textContent = (previewIndex + 1) + '/' + pages.length;
+  el('lcdStamp').textContent = page.stamp;
+  el('pageCount').textContent = 'Page ' + (previewIndex + 1) + ' of ' + pages.length;
+}
+
+function syncPreviewToTab(tabId) {
+  const pages = buildPreviewPages();
+  if (!pages.length) return;
+  if (tabId === 'ALL') { previewIndex = 0; return; }
+  const batch = groups.get(tabId);
+  if (!batch || !batch.length) return;
+  const first = batch[0];
+  const targetTitle = first.pie || first.broker;
+  const idx = pages.findIndex(p => p.title === targetTitle);
+  if (idx >= 0) previewIndex = idx;
+}
+
+function renderTabs() {
+  const tabsEl = el('tabs');
+  tabsEl.replaceChildren();
+  if (!groups.size) { activeTab = 'ALL'; return; }
+  if (activeTab !== 'ALL' && !groups.has(activeTab)) activeTab = 'ALL';
+  const totalCount = [...groups.values()].reduce((n, b) => n + b.length, 0);
+  const makeTab = (id, label) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab'; b.role = 'tab';
+    b.setAttribute('aria-selected', String(activeTab === id));
+    b.textContent = label;
+    b.onclick = () => { activeTab = id; syncPreviewToTab(id); render(); };
+    tabsEl.append(b);
+  };
+  makeTab('ALL', 'All (' + totalCount + ')');
+  for (const [key, batch] of groups) {
+    makeTab(key, groupLabel(batch[0]) + ' (' + batch.length + ')');
+  }
+}
+
+function render() {
+  renderTabs();
+  renderPreview();
+  const tbody = el('rows');
+  tbody.replaceChildren();
+  const q = el('filter').value.trim().toLowerCase();
+  const hasGroups = groups.size > 0;
+  el('toolbar').hidden = !hasGroups;
+  if (!hasGroups) el('filter').value = '';
+  el('emptyState').hidden = hasGroups;
+  el('holdingsWrap').hidden = !hasGroups;
+  el('save').disabled = !hasGroups;
+
+  const visibleKeys = activeTab === 'ALL' ? [...groups.keys()] : (groups.has(activeTab) ? [activeTab] : []);
+  const toggleBtn = el('toggleAll');
+  toggleBtn.hidden = visibleKeys.length < 2 || Boolean(q);
+  if (!toggleBtn.hidden) {
+    const allClosed = visibleKeys.every(k => collapsed.has(k));
+    toggleBtn.textContent = allClosed ? 'Expand all' : 'Collapse all';
+    toggleBtn.onclick = () => {
+      if (allClosed) visibleKeys.forEach(k => collapsed.delete(k));
+      else visibleKeys.forEach(k => collapsed.add(k));
+      render();
+    };
+  }
+
+  let shown = 0, total = 0, visibleGroups = 0;
+  for (const [key, batch] of groups) {
+    total += batch.length;
+    if (activeTab !== 'ALL' && activeTab !== key) continue;
+    const first = batch[0];
+    const label = groupLabel(first);
+    const matching = q
+      ? batch.filter(p => p.symbol.toLowerCase().includes(q) || label.toLowerCase().includes(q) || p.broker.toLowerCase().includes(q))
+      : batch;
+    if (!matching.length) continue;
+    visibleGroups++;
+
+    const isCollapsed = !q && collapsed.has(key);
+    const gRow = tbody.insertRow(); gRow.className = 'group-row';
+    const gCell = gRow.insertCell(); gCell.colSpan = 4;
+    const head = document.createElement('div'); head.className = 'group-head';
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'group-toggle';
+    toggle.setAttribute('aria-expanded', String(!isCollapsed));
+    toggle.onclick = () => {
+      if (collapsed.has(key)) collapsed.delete(key); else collapsed.add(key);
+      render();
+    };
+    const chev = document.createElement('span'); chev.className = 'group-chev';
+    chev.setAttribute('aria-hidden', 'true');
+    chev.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.5 2.5L8 6L4.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const strong = document.createElement('span'); strong.className = 'group-title'; strong.textContent = label;
+    const meta = document.createElement('span'); meta.className = 'group-meta';
+    const groupCost = batch.reduce((s, p) => s + p.cost, 0);
+    meta.textContent = batch.length + ' holdings, ' + fmtMoney(first.currency, groupCost);
+    const action = document.createElement('span'); action.className = 'group-action';
+    action.textContent = isCollapsed ? 'Expand' : 'Collapse';
+    toggle.append(chev, strong, meta, action);
+    const rem = document.createElement('button'); rem.type = 'button'; rem.className = 'btn-danger';
+    rem.textContent = 'Remove';
+    rem.onclick = () => { groups.delete(key); collapsed.delete(key); render(); setStatus('Removed ' + label + '.'); };
+    head.append(toggle, rem);
+    gCell.append(head);
+
+    if (isCollapsed) continue;
+
+    for (const p of matching) {
+      shown++;
+      const tr = tbody.insertRow(); tr.className = 'pos-row';
+      tr.insertCell().textContent = p.broker;
+      const symCell = tr.insertCell();
+      const field = document.createElement('input');
+      field.className = 'sym-input';
+      field.value = p.symbol;
+      field.setAttribute('aria-label', 'Yahoo Finance symbol for ' + p.symbol);
+      const valid = s => /^[A-Z0-9][A-Z0-9.^=-]{0,19}$/.test(s);
+      if (!valid(p.symbol)) field.classList.add('invalid');
+      field.oninput = () => {
+        const val = field.value.trim().toUpperCase();
+        p.symbol = val;
+        field.classList.toggle('invalid', !valid(val));
+        if (valid(val) && p.rawSymbol) symbolOverrides.set(p.broker + '|' + p.rawSymbol, val);
+      };
+      symCell.append(field);
+      if (p.kept) {
+        const b = document.createElement('span'); b.className = 'sym-badge'; b.textContent = 'kept';
+        symCell.append(b);
+      }
+      const sh = tr.insertCell(); sh.className = 'num'; sh.textContent = p.shares;
+      const co = tr.insertCell(); co.className = 'num'; co.textContent = fmtMoney(p.currency, p.cost);
+    }
+  }
+
+  if (hasGroups && visibleGroups === 0 && q) {
+    const r = tbody.insertRow(); r.className = 'no-match';
+    const c = r.insertCell(); c.colSpan = 4;
+    const msg = document.createElement('span');
+    msg.textContent = 'No holdings match "' + el('filter').value.trim() + '". ';
+    const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'btn btn-sm';
+    clr.textContent = 'Clear filter';
+    clr.onclick = () => { el('filter').value = ''; render(); };
+    c.append(msg, clr);
+  }
+
+  const distinct = new Set([...groups.values()].flat().map(p => p.symbol)).size;
+  el('summaryStats').textContent = total
+    ? (q ? shown + ' of ' + total + ' shown' : total + ' positions, ' + distinct + ' unique tickers')
+    : '0 positions';
+}
+
+function setBroker(broker) {
+  el('broker').value = broker;
+  document.querySelectorAll('[data-broker]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.broker === broker)));
+  const isEtrade = broker === 'E*TRADE';
+  el('currency').value = isEtrade ? 'USD' : 'GBP';
+  el('accountWrap').hidden = isEtrade;
+  el('brokerRow').style.gridTemplateColumns = isEtrade ? '1fr' : '1fr 96px';
+  el('dropTitle').textContent = isEtrade ? 'Select or drop E*TRADE .xlsx or CSV' : 'Select or drop Trading 212 Pie CSVs';
+  el('dropSub').textContent = isEtrade
+    ? 'Replaces your previous E*TRADE snapshot.'
+    : 'Re-importing a Pie replaces that Pie only and keeps your ticker edits.';
+  el('brokerHint').textContent = isEtrade
+    ? 'Accepts expanded By Benefit Type (.xlsx) or Positions CSV with Qty and Price Paid.'
+    : 'Select Stocks ISA or Invest above, then pick or drop one or more Pie exports.';
+}
+
+function setAccount(account) {
+  el('account').value = account;
+  document.querySelectorAll('[data-account]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.account === account)));
+}
+
+document.querySelectorAll('[data-broker]').forEach(b => b.onclick = () => setBroker(b.dataset.broker));
+document.querySelectorAll('[data-account]').forEach(b => b.onclick = () => setAccount(b.dataset.account));
+
+async function handleFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const broker = el('broker').value, currency = el('currency').value, account = el('account').value;
+  try {
+    const updates = new Map();
+    for (const file of files) {
+      const batch = /\.xlsx$/i.test(file.name)
+        ? await stockPlan(file, broker, currency)
+        : parse(await file.text(), broker, currency, account);
+      const key = groupKey(batch[0]);
+      if (broker === 'Trading 212' && updates.has(key)) {
+        throw Error('Two files have the same Pie name in this account. Select one snapshot per Pie.');
+      }
+      updates.set(key, (updates.get(key) || []).concat(batch));
+    }
+    let lastKey = 'ALL';
+    for (const [key, batch] of updates) { groups.set(key, batch); lastKey = key; }
+    if (updates.size === 1) activeTab = lastKey;
+    render();
+    setStatus('Updated ' + (account && broker === 'Trading 212' ? account : broker) + '.', 'ok');
+  } catch (err) {
+    setStatus('Import failed: ' + err.message, 'err');
+  }
+}
+
+el('file').onchange = async e => { await handleFiles(e.target.files); e.target.value = ''; };
+
+const dz = el('dropzone');
+['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+
+el('restore').onchange = async e => {
+  try {
+    const [file] = e.target.files; if (!file) return;
+    const { positions } = JSON.parse(await file.text());
+    if (!Array.isArray(positions) || !positions.length) throw Error('No saved positions.');
+    const restored = new Map();
+    for (const p of positions) {
+      if (!p || !['Trading 212', 'E*TRADE'].includes(p.broker) ||
+          typeof p.symbol !== 'string' || !/^[A-Z0-9][A-Z0-9.^=-]{0,19}$/.test(p.symbol) ||
+          !['GBP', 'USD', 'EUR'].includes(p.currency) || !Number.isFinite(p.shares) || p.shares <= 0 ||
+          !Number.isFinite(p.cost) || p.cost < 0) throw Error('Invalid saved position.');
+      if (p.broker === 'Trading 212' && (!['Stocks ISA', 'Invest'].includes(p.account) || typeof p.pie !== 'string' || !p.pie.trim())) {
+        throw Error('This older file has no account and Pie labels. Import the original Pie CSVs and E*TRADE file once.');
+      }
+      const base = p.symbol.split('.')[0];
+      if (p.symbol !== base) symbolOverrides.set(p.broker + '|' + base, p.symbol);
+      const item = Object.assign({ rawSymbol: base }, p);
+      const key = groupKey(item);
+      if (!restored.has(key)) restored.set(key, []);
+      restored.get(key).push(item);
+    }
+    if (groups.size && !window.confirm('Replace the current review with the saved portfolio?')) return;
+    groups.clear();
+    for (const [key, batch] of restored) groups.set(key, batch);
+    activeTab = 'ALL';
+    previewIndex = 0;
+    render();
+    setStatus('Saved portfolio loaded. Any custom exchange suffixes will be kept when you re-import a Pie.', 'ok');
+  } catch (err) {
+    setStatus('Restore failed: ' + err.message, 'err');
+  } finally { e.target.value = ''; }
+};
+
+el('save').onclick = () => {
+  const all = [...groups.values()].flat();
+  if (all.some(p => !/^[A-Z0-9][A-Z0-9.^=-]{0,19}$/.test(p.symbol))) {
+    setStatus('Fix the highlighted Yahoo symbols before downloading.', 'err');
+    return;
+  }
+  const positions = all.map(({ rawSymbol, kept, ...clean }) => clean);
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ positions }, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'portfolio.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus('Downloaded portfolio.json (' + positions.length + ' positions).', 'ok');
+};
+
+el('filter').oninput = render;
+el('prevPage').onclick = () => { previewIndex--; renderPreview(); };
+el('nextPage').onclick = () => { previewIndex++; renderPreview(); };
+
+/* Built-in help */
+const HELP = {
+  overview: `<h3>How this tool works</h3>
+<p>Everything runs locally in your browser — no files are uploaded. Closing the tab clears the session.</p>
+<ul>
+  <li><strong>1. Import holdings</strong>: Add Trading 212 Pie CSVs and/or an E*TRADE export on the left.</li>
+  <li><strong>2. Review &amp; preview</strong>: Check Yahoo ticker suffixes in the table and step through the 1.47&quot; display preview to see the exact pages your ESP32 will cycle through.</li>
+  <li><strong>3. Download portfolio.json</strong>: Save the combined file and copy it to your board.</li>
+</ul>
+<h3>What does &ldquo;Resume JSON&rdquo; do?</h3>
+<p><strong>Resume JSON</strong> (top bar) reloads a previously saved <code>portfolio.json</code> back into this page so you don't have to re-export every broker and Pie from scratch:</p>
+<ul>
+  <li>Click <strong>Resume JSON</strong> and pick your existing <code>portfolio.json</code> to restore all Pies, E*TRADE holdings, and custom Yahoo suffixes.</li>
+  <li>Import just the Pie CSV (or E*TRADE file) that changed — it replaces only that Pie or broker and keeps everything else intact, including your ticker edits.</li>
+  <li>Click <strong>Download portfolio.json</strong> to save the updated combined snapshot.</li>
+</ul>`,
+  t212: `<h3>Exporting a Trading 212 Pie</h3>
+<ul>
+  <li>Open your Pie in Trading 212 and export its holdings as a CSV.</li>
+  <li>The importer reads <strong>Slice</strong>, <strong>Owned quantity</strong>, and <strong>Invested value</strong>, and reads the Pie name from the <code>Total</code> row.</li>
+  <li>Select <strong>Stocks ISA</strong> or <strong>Invest</strong> and the cost currency first, then select or drop one or more Pie CSVs for that account.</li>
+</ul>
+<h3>Updating a single Pie later</h3>
+<ul>
+  <li>Click <strong>Resume JSON</strong> in the top bar to load your existing <code>portfolio.json</code>, then import only the updated Pie CSV.</li>
+  <li>Re-importing a Pie replaces that Pie only. Custom Yahoo suffixes you edited (or loaded from JSON) are automatically preserved and marked <code>kept</code>.</li>
+  <li>Cash balances, dividends, and closed positions are outside these figures.</li>
+</ul>`,
+  etrade: `<h3>Stock plans (.xlsx)</h3>
+<ul>
+  <li>Export the expanded <strong>By Benefit Type</strong> workbook (<code>.xlsx</code>) and select its cost-basis currency (usually <code>USD</code>).</li>
+  <li>Unvested awards and cash grants are excluded automatically, and sellable share lots are reconciled against each grant total.</li>
+</ul>
+<h3>Ordinary brokerage positions (.csv)</h3>
+<ul>
+  <li>Export <strong>Portfolios &gt; Positions</strong> (summary view, one row per open long stock or ETF) with <strong>Symbol</strong>, <strong>Qty #</strong>, and <strong>Price Paid $</strong>.</li>
+  <li>Remove any prose footer rows if flagged. Transaction histories, short positions, and options are not supported.</li>
+</ul>
+<p>Each E*TRADE import replaces your previous E*TRADE snapshot.</p>`,
+  symbols: `<h3>Checking Yahoo Finance tickers</h3>
+<p>The ESP32 fetches live quotes from Yahoo Finance over TLS. US listings usually work as-is (<code>AAPL</code>, <code>MSFT</code>), while non-US listings need an exchange suffix:</p>
+<ul>
+  <li>London Stock Exchange: <code>.L</code> (<code>VUAG</code>, <code>VUSA</code>, and <code>VWRP</code> get <code>.L</code> automatically for Trading 212)</li>
+  <li>Xetra / Frankfurt: <code>.DE</code></li>
+  <li>Euronext Amsterdam / Paris: <code>.AS</code> / <code>.PA</code></li>
+  <li>Toronto: <code>.TO</code> &nbsp; Switzerland: <code>.SW</code></li>
+</ul>
+<h3>Fixing quote errors</h3>
+<p>Edit any ticker directly in the table (red outlines mark invalid characters). If a ticker fails to price on the board, the screen footer shows <code>Err: SYMBOL</code> so you know which one to fix here.</p>`,
+  board: `<h3>Update holdings on an existing board</h3>
+<p>Save <code>portfolio.json</code> to the project root, then run (replacing <code>PORT</code> with your board's serial port):</p>
+<div class="code-block"><pre>mpremote connect PORT resume fs cp portfolio.json :portfolio.json &amp;&amp; mpremote connect PORT resume reset</pre><button type="button" class="btn copy-btn">Copy</button></div>
+<h3>First-time setup or display code update</h3>
+<p>For a fresh board, run <code>./tools/flash.sh</code> from the project root. To update only the display scripts:</p>
+<div class="code-block"><pre>mpremote connect PORT resume fs cp board/layout.py board/lcd.py board/market.py board/main.py : &amp;&amp; mpremote connect PORT resume reset</pre><button type="button" class="btn copy-btn">Copy</button></div>
+<h3>On the ESP32-S3-LCD-1.47B</h3>
+<ul>
+  <li><strong>Tap BOOT</strong>: advance to the next page immediately and reset the 8-second timer.</li>
+  <li><strong>Hold BOOT</strong> (~0.6s): pause or resume auto-cycling (<code>||</code> appears next to the page number).</li>
+  <li><strong>Onboard RGB LED</strong>: glows <strong>green</strong> when the displayed page's Day change is up, <strong>red</strong> when down, and turns <strong>off</strong> when flat (<code>0.00</code>) or on status screens.</li>
+  <li><strong>1.47&quot; preview</strong>: shows your exact page order and invested cost basis; live prices and FX rates are fetched on the board every 30 minutes (retrying after 60s on network error).</li>
+</ul>`
+};
+
+function showHelpTab(key) {
+  document.querySelectorAll('.dlg-tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.help === key)));
+  el('helpContent').innerHTML = HELP[key];
+  el('helpContent').querySelectorAll('.copy-btn').forEach(btn => {
+    btn.onclick = async () => {
+      const cmd = btn.previousElementSibling.textContent;
+      try { await navigator.clipboard.writeText(cmd); btn.textContent = 'Copied'; }
+      catch { btn.textContent = 'Select & copy'; }
+      setTimeout(() => btn.textContent = 'Copy', 1500);
+    };
+  });
+}
+
+const dlg = el('helpDialog');
+el('openHelp').onclick = () => { showHelpTab('overview'); dlg.showModal(); };
+el('emptyHelp').onclick = () => { showHelpTab('overview'); dlg.showModal(); };
+el('closeHelp').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+document.querySelectorAll('.dlg-tabs button').forEach(b => b.onclick = () => showHelpTab(b.dataset.help));
+
+setBroker('Trading 212');
+setAccount('Stocks ISA');
+render();
+</script>
+</body>
+</html>
