@@ -93,7 +93,21 @@ class QuoteConnection:
         return meta['regularMarketPrice'], meta['chartPreviousClose'], meta['currency'], meta['regularMarketTime']
 
 
-async def refresh_quotes(positions, progress, workers=2):
+async def refresh_quotes(load_positions, progress, workers=2):
+    positions = load_positions() if callable(load_positions) else load_positions
+    symbols = set()
+    sym_currencies = {}
+    rates = set()
+    for p in positions:
+        sym, cur = p['symbol'], p['currency']
+        symbols.add(sym)
+        if cur != 'GBP':
+            rates.add(cur + 'GBP=X')
+        sym_currencies.setdefault(sym, set()).add(cur)
+    if callable(load_positions):
+        del positions
+        gc.collect()
+
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.verify_mode = ssl.CERT_REQUIRED
     with open('root.der', 'rb') as f:
@@ -101,9 +115,9 @@ async def refresh_quotes(positions, progress, workers=2):
     cache = {}
     rate_limited = False
 
-    async def load(symbols, phase):
+    async def load(todo, phase):
         nonlocal rate_limited
-        pending = sorted(symbols, reverse=True)
+        pending = sorted(todo, reverse=True)
         total = len(pending)
         completed = 0
 
@@ -133,16 +147,19 @@ async def refresh_quotes(positions, progress, workers=2):
             else:
                 await worker()
 
-    await load({p['symbol'] for p in positions}, '')
+    await load(symbols, '')
     if not rate_limited:
-        rates = {p['currency'] + 'GBP=X' for p in positions if p['currency'] != 'GBP'}
-        for p in positions:
-            data = cache.get(p['symbol'])
+        for sym, curs in sym_currencies.items():
+            data = cache.get(sym)
             if data:
                 unit = 'GBP' if data[2] in ('GBp', 'GBX') else data[2]
-                if unit != p['currency']:
-                    rates.add(unit + p['currency'] + '=X')
+                for cur in curs:
+                    if unit != cur:
+                        rates.add(unit + cur + '=X')
         await load(rates.difference(cache), 'FX ')
+    del ctx, symbols, sym_currencies, rates
+    gc.collect()
+    positions = load_positions() if callable(load_positions) else positions
     return calculate(positions, cache.__getitem__)
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guided USB installer for Waveshare 1.47" LCD boards (S3 / C5 / C6) and LilyGo T-Display-S3.
+# Guided USB installer for Waveshare ESP32-S3-LCD-1.47B, ESP32-C6-Touch-LCD-1.47, and LilyGo T-Display-S3.
 set -euo pipefail
 shopt -s nullglob
 usage() { echo "Usage: tools/flash.sh [path/to/portfolio.json]"; }
@@ -20,9 +20,8 @@ trap 'exit 143' TERM
 dialog() { whiptail --title 'ESP32 portfolio installer' "$@" 3>&1 1>&2 2>&3; }
 die() { echo "$*" >&2; exit 1; }
 
-board=$(dialog --menu 'Choose your ESP32 board' 16 72 4 \
-    S3 'Waveshare ESP32-S3-LCD-1.47B (RGB LED)' \
-    C5 'Waveshare ESP32-C5-LCD-1.47 (RGB LED, 2.4/5 GHz)' \
+board=$(dialog --menu 'Choose your ESP32 board' 15 72 3 \
+    S3 'Waveshare ESP32-S3-LCD-1.47B (Recommended - RGB LED)' \
     C6 'Waveshare ESP32-C6-Touch-LCD-1.47 (Touch, no LED)' \
     TD 'LilyGo T-Display-S3 1.9" (2 buttons, no LED)') || exit 1
 
@@ -42,13 +41,6 @@ case "$board" in
         expect_sha='ab24eadfe3ef0e6ee38834d730e648def7cd82f3fa51ee0bbc59c29a6e1bd176'
         extra_files=(lcd_i80.py)
         lcd_cfg="BOARD = 'tdisplay_s3'\n"
-        ;;
-    C5)
-        board_name='Waveshare ESP32-C5-LCD-1.47'
-        chip=esp32c5; expect_machine=ESP32C5; is_s3=0; after=hard-reset; offset=0x2000
-        image="$root/firmware/ESP32_GENERIC_C5-20260824-v1.29.0.bin"
-        expect_sha='24a9d43e2b97b191507b6c23ce6825f79a1b6e3292e51ffe4de2d5240bdc77d0'
-        lcd_cfg="BOARD = 'waveshare_c5'\n"
         ;;
     C6)
         board_name='Waveshare ESP32-C6-Touch-LCD-1.47'
@@ -93,9 +85,7 @@ PY
 if [[ -f "$root/board/wifi.py" ]]; then
     cp "$root/board/wifi.py" wifi.py
 else
-    wifi_prompt='2.4 GHz Wi-Fi network name'
-    [[ $board == C5 ]] && wifi_prompt='Wi-Fi network name (2.4 GHz or 5 GHz)'
-    ssid=$(dialog --inputbox "$wifi_prompt" 10 65) || exit 1
+    ssid=$(dialog --inputbox '2.4 GHz Wi-Fi network name' 10 65) || exit 1
     [[ -n $ssid ]] || die 'Wi-Fi network name is required.'
     password=$(dialog --passwordbox 'Wi-Fi password' 10 65) || exit 1
     # Use stdin so the password is never part of a command line.

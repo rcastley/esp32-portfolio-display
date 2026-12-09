@@ -11,8 +11,7 @@ Standalone MicroPython portfolio display for small ESP32 LCD boards. Shows live 
 
 | Board | Screen | RGB LED | Controls | Wi-Fi |
 |---|---|---|---|---|
-| **Waveshare ESP32-S3-LCD-1.47B** | 320×172 ST7789 | GPIO 38 | BOOT tap (next) / hold (pause) | 2.4 GHz |
-| **Waveshare ESP32-C5-LCD-1.47** | 320×172 ST7789 | GPIO 8 | BOOT tap (next) / hold (pause) | 2.4 & 5 GHz |
+| **Waveshare ESP32-S3-LCD-1.47B** *(Recommended)* | 320×172 ST7789 | GPIO 38 | BOOT tap (next) / hold (pause) | 2.4 GHz |
 | **Waveshare ESP32-C6-Touch-LCD-1.47** | 320×172 JD9853 | None | Touch tap or BOOT | 2.4 GHz |
 | **LilyGo T-Display-S3 (1.9")** | 320×170 ST7789 | None | BOOT next/pause, GPIO 14 prev | 2.4 GHz |
 

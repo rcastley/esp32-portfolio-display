@@ -86,17 +86,6 @@ class Screen:
             led_pin = 38
             self.button_pin = 0
             panel_mode = 'waveshare'
-        elif 'ESP32C5' in machine_name:
-            # Waveshare ESP32-C5-LCD-1.47: ST7789 320x172 on SPI(1), WS2812 on GPIO8.
-            Pin(4, Pin.OUT, value=1)  # deselect SD card (shared MOSI/SCK)
-            self.light = Pin(10, Pin.OUT, value=1)
-            self.spi = SPI(1, baudrate=20_000_000, polarity=0, phase=0,
-                           sck=Pin(7), mosi=Pin(6))
-            self._write = self.spi.write
-            cs_pin, dc_pin, rst_pin = 23, 24, 26
-            led_pin = 8
-            self.button_pin = 28
-            panel_mode = 'c5'
         elif 'ESP32C6' in machine_name:
             # Waveshare ESP32-C6-Touch-LCD-1.47: JD9853 320x172 on SPI(1), no LED, touch on 20/21.
             Pin(4, Pin.OUT, value=1)  # deselect SD card
@@ -123,8 +112,8 @@ class Screen:
 
         self._init_panel(panel_mode)
 
-        # Use a full-screen buffer on PSRAM boards, or 43-row strips (~27.5 KB) on C5/C6.
-        self.band_h = self.height if self.has_psram else 43
+        # Use a full-screen buffer on PSRAM boards, or 8-row strips (~5 KB) on C6.
+        self.band_h = self.height if self.has_psram else 8
         self.pixels = bytearray(320 * self.band_h * 2)
         fb = framebuf.FrameBuffer(self.pixels, 320, self.band_h, framebuf.RGB565)
         self._band = None if self.has_psram else _BandFB(fb, self.band_h)
@@ -202,23 +191,6 @@ class Screen:
             self.command(0x29)
             return
 
-        if mode == 'c5':
-            self.command(0x01)
-            time.sleep_ms(150)
-            self.command(0x11)
-            time.sleep_ms(120)
-            for number, data in (
-                (0x36, b"\x60"), (0x3a, b"\x55"), (0xb2, b"\x0c\x0c\x00\x33\x33"),
-                (0xb7, b"\x35"), (0xbb, b"\x19"), (0xc0, b"\x2c"),
-                (0xc2, b"\x01"), (0xc3, b"\x12"), (0xc4, b"\x20"),
-                (0xc6, b"\x0f"), (0xd0, b"\xa4\xa1"),
-            ):
-                self.command(number, data)
-            self.command(0x21)
-            self.command(0x13)
-            self.command(0x29)
-            return
-
         # Default: Waveshare ESP32-S3-LCD-1.47B
         self.command(0x11)
         time.sleep_ms(120)
@@ -238,7 +210,7 @@ class Screen:
     def led(self, r, g, b):
         if self._led is None or self._led_color == (r, g, b):
             return
-        # Both S3 and C5 onboard LEDs expect RGB wire order; MicroPython NeoPixel defaults to GRB.
+        # The 1.47B onboard LED expects RGB wire order; MicroPython NeoPixel defaults to GRB.
         self._led[0] = (g, r, b)
         self._led.write()
         self._led_color = (r, g, b)
@@ -280,17 +252,20 @@ class Screen:
             finally:
                 self.cs.on()
         else:
+            mv = memoryview(self.pixels)
             for y0 in range(0, self.height, self.band_h):
+                h = min(self.band_h, self.height - y0)
                 self._band.y0 = y0
+                self._band.h = h
                 render(*page)
                 self.command(0x2A, struct.pack('>HH', 0, 319))
-                self.command(0x2B, struct.pack('>HH', self.offset + y0, self.offset + y0 + self.band_h - 1))
+                self.command(0x2B, struct.pack('>HH', self.offset + y0, self.offset + y0 + h - 1))
                 self.cs.off()
                 self.dc.off()
                 self._write(b'\x2c')
                 self.dc.on()
                 try:
-                    self._write(self.pixels)
+                    self._write(mv[:320 * h * 2])
                 finally:
                     self.cs.on()
         self.last_page = page

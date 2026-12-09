@@ -68,7 +68,16 @@ def progress(completed, total, symbol):
     state['progress'] = (completed, total, symbol)
 
 
-async def refresh(positions):
+def load_positions():
+    import json
+    with open('portfolio.json') as f:
+        positions = json.load(f)['positions']
+    if not positions:
+        raise ValueError('Empty portfolio')
+    return positions
+
+
+async def refresh():
     global stage
     stage = 'Load configuration'
     import network
@@ -98,17 +107,17 @@ async def refresh(positions):
         state["synced"] = True
     stage = 'Fetch quotes'
     state['status'] = None
-    groups = await refresh_quotes(positions, progress, workers=2 if screen.has_psram else 1)
+    groups = await refresh_quotes(load_positions, progress, workers=2 if screen.has_psram else 1)
     stage = 'Build account pages'
     state['pages'] = build_pages(groups, state['pages'])
     state['progress'] = None
 
 
-async def refresh_loop(positions):
+async def refresh_loop():
     while True:
         delay = REFRESH_SECONDS
         try:
-            await refresh(positions)
+            await refresh()
         except Exception as exc:
             delay = RETRY_SECONDS
             trace = io.StringIO()
@@ -213,21 +222,18 @@ async def display_loop():
         await asyncio.sleep_ms(50)
 
 
-async def run_app(positions):
-    await asyncio.gather(refresh_loop(positions), display_loop())
+async def run_app():
+    await asyncio.gather(refresh_loop(), display_loop())
 
 
 def main():
-    import json
-    with open('portfolio.json') as f:
-        positions = json.load(f)['positions']
-    if not positions:
-        raise ValueError('Empty portfolio')
+    positions = load_positions()
     pages = imported_pages(positions)
+    del positions
     state['pages'] = pages
     state['keys'] = sorted(pages, key=lambda k: (k != OVERALL, k[0] != 'Trading 212', k[0], k[1] != 'Stocks ISA', k[1], k[2], k[3]))
     gc.collect()
-    asyncio.run(run_app(positions))
+    asyncio.run(run_app())
 
 
 try:

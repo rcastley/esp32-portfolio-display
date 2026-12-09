@@ -356,8 +356,7 @@ dialog::backdrop{background:rgba(10,16,22,.58)}
         <span id="previewMeta">320×172</span>
       </div>
       <select id="boardSelect" class="board-select" aria-label="Target ESP32 board">
-        <option value="s3">Waveshare ESP32-S3-LCD-1.47B</option>
-        <option value="c5">Waveshare ESP32-C5-LCD-1.47</option>
+        <option value="s3">Waveshare ESP32-S3-LCD-1.47B (Recommended)</option>
         <option value="c6">Waveshare ESP32-C6-Touch-LCD-1.47</option>
         <option value="td">LilyGo T-Display-S3 (1.9&quot;)</option>
       </select>
@@ -865,7 +864,6 @@ el('nextPage').onclick = () => { previewIndex++; renderPreview(); };
 
 const BOARDS = {
   s3: { res: '320×172', led: true, ledText: 'GPIO 38 RGB', inputText: 'BOOT tap / hold' },
-  c5: { res: '320×172', led: true, ledText: 'GPIO 8 RGB', inputText: 'BOOT tap / hold' },
   c6: { res: '320×172', led: false, ledText: 'None', inputText: 'Touch or BOOT' },
   td: { res: '320×170', led: false, ledText: 'None', inputText: 'BOOT + GPIO 14' }
 };
@@ -936,8 +934,7 @@ const HELP = {
 <div class="code-block"><pre>mpremote connect PORT resume fs cp board/layout.py board/lcd.py board/market.py board/main.py : &amp;&amp; mpremote connect PORT resume reset</pre><button type="button" class="btn copy-btn">Copy</button></div>
 <h3>Supported boards</h3>
 <ul>
-  <li><strong>Waveshare ESP32-S3-LCD-1.47B</strong>: 320×172, RGB LED (GPIO 38), BOOT tap/hold.</li>
-  <li><strong>Waveshare ESP32-C5-LCD-1.47</strong>: 320×172, RGB LED (GPIO 8), 2.4 &amp; 5 GHz Wi-Fi, BOOT tap/hold.</li>
+  <li><strong>Waveshare ESP32-S3-LCD-1.47B</strong> (Recommended): 320×172, RGB LED (GPIO 38), BOOT tap/hold.</li>
   <li><strong>Waveshare ESP32-C6-Touch-LCD-1.47</strong>: 320×172, no LED, tap screen or BOOT to advance.</li>
   <li><strong>LilyGo T-Display-S3 (1.9&quot;)</strong>: 320×170, no LED, BOOT next/pause, GPIO 14 previous page.</li>
 </ul>
@@ -945,7 +942,7 @@ const HELP = {
 <ul>
   <li><strong>Tap BOOT</strong> (or touch screen on C6): advance immediately and reset the 8-second timer.</li>
   <li><strong>Hold BOOT</strong> (~0.6s): pause or resume auto-cycling (<code>||</code> appears next to the page number).</li>
-  <li><strong>Onboard RGB LED</strong> (S3 &amp; C5): glows <strong>green</strong> when Day change is up, <strong>red</strong> when down, and turns <strong>off</strong> on <code>0.00</code> or status screens.</li>
+  <li><strong>Onboard RGB LED</strong> (S3-1.47B): glows <strong>green</strong> when Day change is up, <strong>red</strong> when down, and turns <strong>off</strong> on <code>0.00</code> or status screens.</li>
 </ul>`
 };
 
