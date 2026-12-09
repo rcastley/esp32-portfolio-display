@@ -83,3 +83,9 @@ mpremote connect PORT resume reset
 - **Valuation basis:** Market value = shares × latest price (converted at current FX). Daily change compares latest price against previous close at the same FX rate. Return = open gain ÷ invested cost. Cash, dividends, and closed positions are excluded.
 - **Keep secrets local:** `board/wifi.py`, `board/lcd_config.py`, and `portfolio.json` are listed in `.gitignore`. Keep them private.
 - **Certificate pin:** If Yahoo Finance changes its root CA in the future, replace `board/root.der` with the new DER root certificate ([DigiCert root certificates](https://www.digicert.com/kb/digicert-root-certificates.htm)).
+
+---
+
+## License
+
+Project code is licensed under the [MIT License](LICENSE). Bundled third-party assets retain their respective licenses (`vendor/JSZip-LICENSE.md`, `Inter-LICENSE.txt`, and MicroPython 1.29.0).
