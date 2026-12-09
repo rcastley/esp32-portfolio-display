@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import json
 import ssl
 
@@ -33,6 +34,7 @@ class QuoteConnection:
 
     async def request(self, symbol):
         if self.writer is None:
+            gc.collect()
             self.reader, self.writer = await asyncio.open_connection(HOST, 443, ssl=self.ctx)
         path = '/v8/finance/chart/' + symbol + '?range=1d&interval=1d'
         self.writer.write(('GET ' + path + ' HTTP/1.1\r\nHost: ' + HOST +
@@ -91,7 +93,7 @@ class QuoteConnection:
         return meta['regularMarketPrice'], meta['chartPreviousClose'], meta['currency'], meta['regularMarketTime']
 
 
-async def refresh_quotes(positions, progress):
+async def refresh_quotes(positions, progress, workers=2):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.verify_mode = ssl.CERT_REQUIRED
     with open('root.der', 'rb') as f:
@@ -126,7 +128,10 @@ async def refresh_quotes(positions, progress):
                 await connection.close()
 
         if pending:
-            await asyncio.gather(worker(), worker())
+            if workers > 1:
+                await asyncio.gather(*(worker() for _ in range(workers)))
+            else:
+                await worker()
 
     await load({p['symbol'] for p in positions}, '')
     if not rate_limited:

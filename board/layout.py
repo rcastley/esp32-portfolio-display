@@ -29,18 +29,33 @@ def amount(value, signed=False):
 
 
 class Layout:
-    def __init__(self, fb):
+    def __init__(self, fb, cache_fonts=True):
         self.fb = fb
         self.fonts = []
-        with open('type.bin', 'rb') as f:
+        self._font_file = None if cache_fonts else open('type.bin', 'rb')
+        self._glyph_buf = None
+        f = self._font_file or open('type.bin', 'rb')
+        try:
+            max_slot = 0
             for chars in (TEXT, TEXT, NUMBERS, NUMBERS):
                 w, h, count = f.read(3)
                 if count != len(chars):
                     raise ValueError('Invalid display font')
                 widths = f.read(count)
                 slot = w * h // 2
-                data = memoryview(bytearray(f.read(slot * count)))
+                if slot > max_slot:
+                    max_slot = slot
+                if cache_fonts:
+                    data = memoryview(bytearray(f.read(slot * count)))
+                else:
+                    data = f.tell()
+                    f.seek(data + slot * count)
                 self.fonts.append((chars, widths, w, h, slot, data))
+            if not cache_fonts:
+                self._glyph_buf = bytearray(max_slot)
+        finally:
+            if cache_fonts:
+                f.close()
         self.palettes = {}
 
     def palette(self, color):
@@ -70,10 +85,19 @@ class Layout:
         if right:
             x -= width
         palette = self.palette(color)
-        for i in indices:
-            glyph = framebuf.FrameBuffer(data[i*slot:(i+1)*slot], w, h, framebuf.GS4_HMSB)
-            self.fb.blit(glyph, x, y, wire(BG), palette)
-            x += widths[i]
+        if self._font_file is None:
+            for i in indices:
+                glyph = framebuf.FrameBuffer(data[i*slot:(i+1)*slot], w, h, framebuf.GS4_HMSB)
+                self.fb.blit(glyph, x, y, wire(BG), palette)
+                x += widths[i]
+        else:
+            buf = memoryview(self._glyph_buf)[:slot]
+            glyph = framebuf.FrameBuffer(self._glyph_buf, w, h, framebuf.GS4_HMSB)
+            for i in indices:
+                self._font_file.seek(data + i * slot)
+                self._font_file.readinto(buf)
+                self.fb.blit(glyph, x, y, wire(BG), palette)
+                x += widths[i]
 
     def header(self, name, unit=''):
         self.fb.fill(wire(BG))
@@ -125,3 +149,36 @@ class Layout:
         for i, line in enumerate(lines[1:]):
             self.text(15, y, str(line), 1 if i == 0 else 0, WHITE if i == 0 else MUTED, limit=290)
             y += 30
+
+    def splash(self, subtitle=''):
+        self.fb.fill(wire(BG))
+        # Centered 64x64 FolioMini icon tile (x=128..192, y=24..88)
+        ix, iy, s = 128, 24, 64
+        tile, border, halo = wire(0x182836), wire(0x314658), wire(0x285A48)
+        self.fb.fill_rect(ix + 4, iy + 1, s - 8, s - 2, tile)
+        self.fb.fill_rect(ix + 1, iy + 4, s - 2, s - 8, tile)
+        self.fb.fill_rect(ix + 2, iy + 2, s - 4, s - 4, tile)
+        self.fb.hline(ix + 4, iy, s - 8, border)
+        self.fb.hline(ix + 4, iy + s - 1, s - 8, border)
+        self.fb.vline(ix, iy + 4, s - 8, border)
+        self.fb.vline(ix + s - 1, iy + 4, s - 8, border)
+        # Signature gold bar
+        self.fb.fill_rect(ix + 13, iy + 17, 6, 30, wire(GOLD))
+        # Ascending mint sparkline (3px thick)
+        pts = ((ix + 26, iy + 43), (ix + 35, iy + 33), (ix + 41, iy + 37), (ix + 49, iy + 23))
+        mint = wire(MINT)
+        for a, b in zip(pts, pts[1:]):
+            for dy in (-1, 0, 1):
+                self.fb.line(a[0], a[1] + dy, b[0], b[1] + dy, mint)
+        # Glowing LED pip at sparkline tip
+        px, py = pts[-1]
+        self.fb.fill_rect(px - 4, py - 4, 9, 9, halo)
+        self.fb.fill_rect(px - 3, py - 3, 7, 7, mint)
+        self.fb.fill_rect(px - 1, py - 1, 3, 3, wire(WHITE))
+        # Centered brand name and subtitle
+        for label, y, font, color in (('FolioMini', 102, 1, WHITE), (subtitle, 132, 0, MUTED)):
+            if not label:
+                continue
+            chars, widths = self.fonts[font][0], self.fonts[font][1]
+            w = sum(widths[chars.find(c) if c in chars else chars.find('?')] for c in label)
+            self.text((320 - w) // 2, y, label, font, color)

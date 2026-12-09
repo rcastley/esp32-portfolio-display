@@ -1,4 +1,3 @@
-import _thread
 import asyncio
 import gc
 import time
@@ -9,11 +8,11 @@ from lcd import Screen
 from market import OVERALL
 
 screen = Screen()
-screen.show(["Portfolio", "Starting display"])
+screen.splash("Starting display")
+time.sleep_ms(1200)
 
 
 stage = 'Startup'
-state_lock = _thread.allocate_lock()
 state = {'pages': {}, 'keys': [], 'status': None, 'progress': None, 'synced': False}
 
 
@@ -66,8 +65,7 @@ def build_pages(groups, previous):
 
 
 def progress(completed, total, symbol):
-    with state_lock:
-        state['progress'] = (completed, total, symbol)
+    state['progress'] = (completed, total, symbol)
 
 
 async def refresh(positions):
@@ -78,11 +76,11 @@ async def refresh(positions):
     from market import refresh_quotes
     import wifi
     stage = 'Connect Wi-Fi'
+    gc.collect()
     wlan = network.WLAN(network.STA_IF)
     wlan.active(True)
     if not wlan.isconnected():
-        with state_lock:
-            state['status'] = ['Portfolio', 'Connecting Wi-Fi']
+        state['status'] = ['Portfolio', 'Connecting Wi-Fi']
         try:
             wlan.disconnect()
         except OSError:
@@ -99,13 +97,11 @@ async def refresh(positions):
         ntptime.settime()
         state["synced"] = True
     stage = 'Fetch quotes'
-    with state_lock:
-        state['status'] = None
-    groups = await refresh_quotes(positions, progress)
+    state['status'] = None
+    groups = await refresh_quotes(positions, progress, workers=2 if screen.has_psram else 1)
     stage = 'Build account pages'
-    with state_lock:
-        state['pages'] = build_pages(groups, state['pages'])
-        state['progress'] = None
+    state['pages'] = build_pages(groups, state['pages'])
+    state['progress'] = None
 
 
 async def refresh_loop(positions):
@@ -123,31 +119,33 @@ async def refresh_loop(positions):
             for line in diagnostic.splitlines():
                 if line.strip().startswith('File "'):
                     location = line.strip().split(', in ')[0].replace('File "', '').replace('", line ', ':')
-            with state_lock:
-                state['status'] = [stage, type(exc).__name__, str(exc), location]
-                state['progress'] = None
+            state['status'] = [stage, type(exc).__name__, str(exc), location]
+            state['progress'] = None
         finally:
             gc.collect()
         await asyncio.sleep(delay)
 
 
-def display_loop():
-    button = Pin(0, Pin.IN, Pin.PULL_UP)
+async def display_loop():
+    button = Pin(screen.button_pin, Pin.IN, Pin.PULL_UP)
+    button2 = Pin(screen.button2_pin, Pin.IN, Pin.PULL_UP) if screen.button2_pin is not None else None
     selected = None
     pressed = not button.value()
     raw = pressed
     changed = time.ticks_ms()
     press_at = changed
     long_handled = False
+    pressed2 = (not button2.value()) if button2 is not None else False
+    raw2 = pressed2
+    changed2 = changed
     paused = False
     switch_at = changed
     while True:
-        with state_lock:
-            keys = state['keys']
-            pages = state['pages']
-            progress_now = state['progress']
-            status_now = state['status']
-        advance = False
+        keys = state['keys']
+        pages = state['pages']
+        progress_now = state['progress']
+        status_now = state['status']
+        delta = 0
         sample = not button.value()
         now = time.ticks_ms()
         if sample != raw:
@@ -159,18 +157,32 @@ def display_loop():
                 press_at = now
                 long_handled = False
             elif not long_handled:
-                advance = True
+                delta = 1
         if pressed and not long_handled and time.ticks_diff(now, press_at) >= 600:
             paused = not paused
             long_handled = True
             switch_at = time.ticks_add(now, 8000)
 
+        if button2 is not None:
+            sample2 = not button2.value()
+            if sample2 != raw2:
+                raw2 = sample2
+                changed2 = now
+            if raw2 != pressed2 and time.ticks_diff(now, changed2) >= 35:
+                pressed2 = raw2
+                if pressed2:
+                    delta = -1
+
+        if screen.poll_touch():
+            delta = 1
+
         if keys:
             if selected not in keys:
                 selected = keys[0]
                 switch_at = time.ticks_add(now, 8000)
-            elif advance or (not paused and time.ticks_diff(now, switch_at) >= 0):
-                selected = keys[(keys.index(selected) + 1) % len(keys)]
+            elif delta or (not paused and time.ticks_diff(now, switch_at) >= 0):
+                step = delta or 1
+                selected = keys[(keys.index(selected) + step) % len(keys)]
                 switch_at = time.ticks_add(now, 8000)
             page = pages.get(selected)
             if isinstance(page, tuple):
@@ -198,11 +210,11 @@ def display_loop():
         elif status_now:
             screen.led(0, 0, 0)
             screen.show(status_now)
-        time.sleep_ms(50)
+        await asyncio.sleep_ms(50)
 
 
-def network_worker(positions):
-    asyncio.run(refresh_loop(positions))
+async def run_app(positions):
+    await asyncio.gather(refresh_loop(positions), display_loop())
 
 
 def main():
@@ -214,9 +226,8 @@ def main():
     pages = imported_pages(positions)
     state['pages'] = pages
     state['keys'] = sorted(pages, key=lambda k: (k != OVERALL, k[0] != 'Trading 212', k[0], k[1] != 'Stocks ISA', k[1], k[2], k[3]))
-    _thread.stack_size(32768)
-    _thread.start_new_thread(network_worker, (positions,))
-    display_loop()
+    gc.collect()
+    asyncio.run(run_app(positions))
 
 
 try:

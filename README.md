@@ -1,6 +1,20 @@
-# ESP32 Portfolio Display
+<p align="left">
+  <img src="docs/logo.svg" alt="FolioMini logo" width="44" height="44" align="absmiddle" />
+  &nbsp;
+</p>
 
-Standalone MicroPython portfolio display for the **Waveshare ESP32-S3-LCD-1.47 / 1.47B** (ST7789 320×172 screen + onboard WS2812 RGB LED). Shows live **Trading 212** (Stocks ISA & Invest Pies) and **E*TRADE** valuations over 2.4 GHz Wi-Fi with no API keys or cloud servers.
+# FolioMini
+
+Standalone MicroPython portfolio display for small ESP32 LCD boards. Shows live **Trading 212** (Stocks ISA & Invest Pies) and **E*TRADE** valuations over Wi-Fi with no API keys or cloud servers.
+
+### Supported boards
+
+| Board | Screen | RGB LED | Controls | Wi-Fi |
+|---|---|---|---|---|
+| **Waveshare ESP32-S3-LCD-1.47B** | 320×172 ST7789 | GPIO 38 | BOOT tap (next) / hold (pause) | 2.4 GHz |
+| **Waveshare ESP32-C5-LCD-1.47** | 320×172 ST7789 | GPIO 8 | BOOT tap (next) / hold (pause) | 2.4 & 5 GHz |
+| **Waveshare ESP32-C6-Touch-LCD-1.47** | 320×172 JD9853 | None | Touch tap or BOOT | 2.4 GHz |
+| **LilyGo T-Display-S3 (1.9")** | 320×170 ST7789 | None | BOOT next/pause, GPIO 14 prev | 2.4 GHz |
 
 [Waveshare board wiki](https://www.waveshare.com/wiki/ESP32-S3-LCD-1.47)
 
@@ -8,9 +22,9 @@ Standalone MicroPython portfolio display for the **Waveshare ESP32-S3-LCD-1.47 /
 
 ![ESP32-S3-LCD-1.47B display mockup](docs/board-preview.svg)
 
-### Local portfolio importer (`import.html`)
+### FolioMini web builder (`import.html`)
 
-![Local portfolio importer web UI mockup](docs/webui-preview.svg)
+![FolioMini web UI mockup](docs/webui-preview.svg)
 
 ---
 
@@ -43,7 +57,7 @@ Connect the board via USB and run the guided installer from the project root:
 ./tools/flash.sh
 ```
 
-The installer verifies the bundled MicroPython 1.29.0 firmware and `portfolio.json`, prompts for 2.4 GHz Wi-Fi credentials (or uses `board/wifi.py` if present) and your backlight GPIO (**46** for 1.47B, **48** for original 1.47), flashes MicroPython, copies and SHA-256 verifies all app files, and restarts the board.
+The installer verifies the bundled MicroPython 1.29.0 firmware and `portfolio.json`, prompts for your board and Wi-Fi credentials (or uses `board/wifi.py` if present), flashes MicroPython, copies and SHA-256 verifies all app files, and restarts the board.
 
 ---
 

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Portfolio import — ESP32-S3-LCD-1.47</title>
+<title>FolioMini — ESP32 Portfolio Builder</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101B25'/%3E%3Crect x='1' y='1' width='30' height='30' rx='7' fill='none' stroke='%232D4050' stroke-width='1.5'/%3E%3Crect x='6.5' y='8.5' width='3' height='15' rx='1.5' fill='%23EACB88'/%3E%3Cpath d='M13 21.5L17.5 16.5L20.5 18.5L25 11.5' fill='none' stroke='%2391E5B8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='11.5' r='2.4' fill='%2391E5B8'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#EEF2F3;--surface:#FFFFFF;--surface-2:#F4F7F8;--ink:#101B25;--muted:#52646E;
@@ -36,8 +37,8 @@ header{
   padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);flex-shrink:0;
 }
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand-bar{width:3px;height:18px;background:var(--accent);border-radius:1px;flex-shrink:0}
-.brand h1{margin:0;font-size:16px;font-weight:650;letter-spacing:-0.02em;white-space:nowrap}
+.brand-mark{width:28px;height:28px;flex-shrink:0;display:block;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.brand h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-0.03em;white-space:nowrap}
 .brand span{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
 
@@ -98,9 +99,26 @@ aside{
 
 /* Authentic 320x172 ESP32-S3-LCD-1.47B preview */
 .device-wrap{padding-top:14px;border-top:1px solid var(--line)}
+.board-select{
+  width:100%;margin:0 0 10px;padding:6px 9px;border-radius:6px;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:12.5px;
+}
 .bezel{
   position:relative;background:#090D11;padding:10px 14px 10px 10px;border-radius:14px;
   border:1px solid #26323B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
+}
+.bezel.no-led .led-dot{opacity:0}
+.board-specs{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;
+}
+.spec-item{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
+  padding:5px 8px;min-width:0;
+}
+.spec-item span{display:block;font-size:11px;color:var(--muted);line-height:1.25}
+.spec-item strong{
+  display:block;font-size:12px;font-weight:600;color:var(--ink);line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .led-dot{
   position:absolute;right:5px;top:50%;transform:translateY(-50%);
@@ -260,9 +278,26 @@ dialog::backdrop{background:rgba(10,16,22,.58)}
 
 <header>
   <div class="brand">
-    <span class="brand-bar" aria-hidden="true"></span>
-    <h1>Portfolio import</h1>
-    <span>ESP32-S3-LCD-1.47 local holdings builder</span>
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="fmBg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#192938"/>
+          <stop offset="100%" stop-color="#0E1821"/>
+        </linearGradient>
+        <radialGradient id="fmGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#91E5B8" stop-opacity="0.7"/>
+          <stop offset="100%" stop-color="#91E5B8" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="32" height="32" rx="8" fill="url(#fmBg)"/>
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" fill="none" stroke="#314658" stroke-width="1.5"/>
+      <rect x="6.5" y="8.5" width="3" height="15" rx="1.5" fill="#EACB88"/>
+      <circle cx="24.5" cy="11.5" r="5.5" fill="url(#fmGlow)"/>
+      <path d="M13 21.5L17.5 16.5L20.5 18.5L24.5 11.5" fill="none" stroke="#91E5B8" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24.5" cy="11.5" r="2.2" fill="#C9F7DF"/>
+    </svg>
+    <h1>FolioMini</h1>
+    <span>ESP32 portfolio builder</span>
   </div>
   <div class="top-actions">
     <label class="btn file-trigger">Resume JSON<input type="file" id="restore" accept=".json"></label>
@@ -317,10 +352,16 @@ dialog::backdrop{background:rgba(10,16,22,.58)}
 
     <div class="device-wrap">
       <div class="panel-head">
-        <h2>1.47&quot; display preview</h2>
-        <span id="previewMeta">Invested cost</span>
+        <h2>Display preview</h2>
+        <span id="previewMeta">320×172</span>
       </div>
-      <div class="bezel" aria-label="ESP32-S3-LCD-1.47 screen preview">
+      <select id="boardSelect" class="board-select" aria-label="Target ESP32 board">
+        <option value="s3">Waveshare ESP32-S3-LCD-1.47B</option>
+        <option value="c5">Waveshare ESP32-C5-LCD-1.47</option>
+        <option value="c6">Waveshare ESP32-C6-Touch-LCD-1.47</option>
+        <option value="td">LilyGo T-Display-S3 (1.9&quot;)</option>
+      </select>
+      <div class="bezel" id="bezel" aria-label="ESP32 screen preview">
         <span class="led-dot" id="ledDot" aria-hidden="true"></span>
         <div class="lcd">
           <div class="lcd-top">
@@ -356,6 +397,10 @@ dialog::backdrop{background:rgba(10,16,22,.58)}
           <button type="button" id="nextPage" disabled>Next</button>
         </div>
         <span id="pageCount">No pages yet</span>
+      </div>
+      <div class="board-specs" aria-live="polite">
+        <div class="spec-item"><span>Status LED</span><strong id="specLed">GPIO 38 RGB</strong></div>
+        <div class="spec-item"><span>Controls</span><strong id="specInput">BOOT tap / hold</strong></div>
       </div>
     </div>
   </aside>
@@ -818,6 +863,22 @@ el('filter').oninput = render;
 el('prevPage').onclick = () => { previewIndex--; renderPreview(); };
 el('nextPage').onclick = () => { previewIndex++; renderPreview(); };
 
+const BOARDS = {
+  s3: { res: '320×172', led: true, ledText: 'GPIO 38 RGB', inputText: 'BOOT tap / hold' },
+  c5: { res: '320×172', led: true, ledText: 'GPIO 8 RGB', inputText: 'BOOT tap / hold' },
+  c6: { res: '320×172', led: false, ledText: 'None', inputText: 'Touch or BOOT' },
+  td: { res: '320×170', led: false, ledText: 'None', inputText: 'BOOT + GPIO 14' }
+};
+
+function updateBoardPreview() {
+  const b = BOARDS[el('boardSelect').value] || BOARDS.s3;
+  el('previewMeta').textContent = b.res;
+  el('bezel').classList.toggle('no-led', !b.led);
+  el('specLed').textContent = b.ledText;
+  el('specInput').textContent = b.inputText;
+}
+el('boardSelect').onchange = updateBoardPreview;
+
 /* Built-in help */
 const HELP = {
   overview: `<h3>How this tool works</h3>
@@ -873,12 +934,18 @@ const HELP = {
 <h3>First-time setup or display code update</h3>
 <p>For a fresh board, run <code>./tools/flash.sh</code> from the project root. To update only the display scripts:</p>
 <div class="code-block"><pre>mpremote connect PORT resume fs cp board/layout.py board/lcd.py board/market.py board/main.py : &amp;&amp; mpremote connect PORT resume reset</pre><button type="button" class="btn copy-btn">Copy</button></div>
-<h3>On the ESP32-S3-LCD-1.47B</h3>
+<h3>Supported boards</h3>
 <ul>
-  <li><strong>Tap BOOT</strong>: advance to the next page immediately and reset the 8-second timer.</li>
+  <li><strong>Waveshare ESP32-S3-LCD-1.47B</strong>: 320×172, RGB LED (GPIO 38), BOOT tap/hold.</li>
+  <li><strong>Waveshare ESP32-C5-LCD-1.47</strong>: 320×172, RGB LED (GPIO 8), 2.4 &amp; 5 GHz Wi-Fi, BOOT tap/hold.</li>
+  <li><strong>Waveshare ESP32-C6-Touch-LCD-1.47</strong>: 320×172, no LED, tap screen or BOOT to advance.</li>
+  <li><strong>LilyGo T-Display-S3 (1.9&quot;)</strong>: 320×170, no LED, BOOT next/pause, GPIO 14 previous page.</li>
+</ul>
+<h3>LED &amp; controls</h3>
+<ul>
+  <li><strong>Tap BOOT</strong> (or touch screen on C6): advance immediately and reset the 8-second timer.</li>
   <li><strong>Hold BOOT</strong> (~0.6s): pause or resume auto-cycling (<code>||</code> appears next to the page number).</li>
-  <li><strong>Onboard RGB LED</strong>: glows <strong>green</strong> when the displayed page's Day change is up, <strong>red</strong> when down, and turns <strong>off</strong> when flat (<code>0.00</code>) or on status screens.</li>
-  <li><strong>1.47&quot; preview</strong>: shows your exact page order and invested cost basis; live prices and FX rates are fetched on the board every 30 minutes (retrying after 60s on network error).</li>
+  <li><strong>Onboard RGB LED</strong> (S3 &amp; C5): glows <strong>green</strong> when Day change is up, <strong>red</strong> when down, and turns <strong>off</strong> on <code>0.00</code> or status screens.</li>
 </ul>`
 };
 
@@ -904,6 +971,7 @@ document.querySelectorAll('.dlg-tabs button').forEach(b => b.onclick = () => sho
 
 setBroker('Trading 212');
 setAccount('Stocks ISA');
+updateBoardPreview();
 render();
 </script>
 </body>
