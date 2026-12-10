@@ -21,6 +21,8 @@ Standalone MicroPython portfolio display for small ESP32 LCD boards. Shows live 
 
 ![ESP32-S3-LCD-1.47B display mockup](docs/board-preview.svg)
 
+![ESP32-S3-LCD-1.47B Top movers page mockup](docs/movers-preview.svg)
+
 ### FolioMini web builder (`import.html`)
 
 ![FolioMini web UI mockup](docs/webui-preview.svg)

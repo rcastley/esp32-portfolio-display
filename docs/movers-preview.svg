@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 310" width="680" height="310" role="img" aria-label="Mockup of Waveshare ESP32-S3-LCD-1.47B displaying the Top movers page">
+  <defs>
+    <linearGradient id="usbMetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8A96A0"/>
+      <stop offset="50%" stop-color="#CFD6DC"/>
+      <stop offset="100%" stop-color="#6F7B85"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#050A0E" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <!-- Subtle backdrop -->
+  <rect width="680" height="310" rx="16" fill="#0B131B"/>
+
+  <!-- USB-C plug housing on left edge -->
+  <rect x="74" y="122" width="24" height="66" rx="4" fill="url(#usbMetal)"/>
+  <rect x="76" y="130" width="6" height="50" rx="2" fill="#4E5861"/>
+
+  <!-- Tactile side buttons (BOOT & RST) on top edge -->
+  <rect x="180" y="34" width="28" height="8" rx="2" fill="#3A4650"/>
+  <rect x="232" y="34" width="28" height="8" rx="2" fill="#3A4650"/>
+  <text x="194" y="27" text-anchor="middle" fill="#6F828F" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif" font-size="10" font-weight="600">BOOT</text>
+  <text x="246" y="27" text-anchor="middle" fill="#6F828F" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif" font-size="10" font-weight="600">RST</text>
+
+  <!-- Board outer bezel / matte black case -->
+  <g filter="url(#shadow)">
+    <rect x="92" y="40" width="504" height="230" rx="22" fill="#11171D" stroke="#2B3742" stroke-width="1.5"/>
+    <!-- Inner glass frame -->
+    <rect x="108" y="54" width="446" height="202" rx="12" fill="#080C10" stroke="#1E2831" stroke-width="1"/>
+  </g>
+
+  <!-- Onboard WS2812 RGB LED (GPIO38) off on neutral Top movers page -->
+  <rect x="569" y="150" width="10" height="10" rx="2" fill="#1F2933" stroke="#364552" stroke-width="1"/>
+  <circle cx="574" cy="155" r="3" fill="#2C3945"/>
+  <text x="574" y="182" text-anchor="middle" fill="#6F828F" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif" font-size="9.5" font-weight="600">LED</text>
+
+  <!-- 320x172 ST7789 Screen scaled cleanly to 424x182 -->
+  <g transform="translate(119,64)" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif">
+    <rect width="424" height="182" rx="6" fill="#101B25"/>
+
+    <!-- Gold accent bar + Title + Right label -->
+    <rect x="18" y="15" width="4" height="17" rx="1" fill="#EACB88"/>
+    <text x="31" y="29" fill="#F2F3E9" font-size="18" font-weight="650" letter-spacing="-0.2">Top movers</text>
+    <text x="406" y="28" text-anchor="end" fill="#A5B4BA" font-size="14" font-weight="500">Today</text>
+
+    <!-- Top divider -->
+    <line x1="18" y1="44" x2="406" y2="44" stroke="#384650" stroke-width="1.2"/>
+
+    <!-- Center vertical divider -->
+    <line x1="212" y1="53" x2="212" y2="145" stroke="#384650" stroke-width="1.2"/>
+
+    <!-- Gainers column -->
+    <text x="18" y="65" fill="#A5B4BA" font-size="13">Gainers</text>
+    <text x="18" y="100" fill="#F2F3E9" font-size="19" font-weight="650">NVDA</text>
+    <text x="198" y="99" text-anchor="end" fill="#91E5B8" font-size="14" font-weight="600">+3.42%</text>
+    <text x="18" y="134" fill="#F2F3E9" font-size="19" font-weight="650">AAPL</text>
+    <text x="198" y="133" text-anchor="end" fill="#91E5B8" font-size="14" font-weight="600">+1.85%</text>
+
+    <!-- Losers column -->
+    <text x="230" y="65" fill="#A5B4BA" font-size="13">Losers</text>
+    <text x="230" y="100" fill="#F2F3E9" font-size="19" font-weight="650">VWRP.L</text>
+    <text x="406" y="99" text-anchor="end" fill="#FF9C91" font-size="14" font-weight="600">-0.86%</text>
+    <text x="230" y="134" fill="#F2F3E9" font-size="19" font-weight="650">MSFT</text>
+    <text x="406" y="133" text-anchor="end" fill="#FF9C91" font-size="14" font-weight="600">-0.41%</text>
+
+    <!-- Bottom divider -->
+    <line x1="18" y1="154" x2="406" y2="154" stroke="#384650" stroke-width="1.2"/>
+
+    <!-- Footer -->
+    <text x="18" y="172" fill="#A5B4BA" font-size="13">2/6</text>
+    <text x="406" y="172" text-anchor="end" fill="#A5B4BA" font-size="13">Fetched 20:28 UTC</text>
+  </g>
+</svg>
