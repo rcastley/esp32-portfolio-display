@@ -1,0 +1,31 @@
+{
+  "base_currency": "GBP",
+  "privacy": false,
+  "positions": [
+    {
+      "broker": "Trading 212",
+      "account": "Stocks ISA",
+      "pie": "Global ETFs",
+      "symbol": "VUSA.L",
+      "shares": 25,
+      "cost": 2100.0,
+      "currency": "GBP"
+    },
+    {
+      "broker": "Trading 212",
+      "account": "Stocks ISA",
+      "pie": "Global ETFs",
+      "symbol": "VWRP.L",
+      "shares": 15,
+      "cost": 1650.0,
+      "currency": "GBP"
+    },
+    {
+      "broker": "E*TRADE",
+      "symbol": "AAPL",
+      "shares": 10,
+      "cost": 1900.0,
+      "currency": "USD"
+    }
+  ]
+}

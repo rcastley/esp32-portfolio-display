@@ -236,6 +236,9 @@ class Screen:
     def portfolio(self, *values):
         self._draw(self.layout.portfolio, values)
 
+    def movers(self, gainers, losers, stamp, nav=""):
+        self._draw(self.layout.movers, (tuple(gainers), tuple(losers), stamp, nav))
+
     def _draw(self, render, page):
         if self.last_page == page:
             return

@@ -4,7 +4,14 @@ import json
 import ssl
 
 HOST = 'query1.finance.yahoo.com'
-OVERALL = ('Overall total', '', 'GBP', '')
+
+
+def overall_key(base_currency='GBP'):
+    return ('Overall total', '', base_currency, '')
+
+
+OVERALL = overall_key('GBP')
+MOVERS = ('Top movers', '', '', '')
 
 
 class QuoteConnection:
@@ -93,7 +100,7 @@ class QuoteConnection:
         return meta['regularMarketPrice'], meta['chartPreviousClose'], meta['currency'], meta['regularMarketTime']
 
 
-async def refresh_quotes(load_positions, progress, workers=2):
+async def refresh_quotes(load_positions, progress, workers=2, base_currency='GBP'):
     positions = load_positions() if callable(load_positions) else load_positions
     symbols = set()
     sym_currencies = {}
@@ -101,8 +108,8 @@ async def refresh_quotes(load_positions, progress, workers=2):
     for p in positions:
         sym, cur = p['symbol'], p['currency']
         symbols.add(sym)
-        if cur != 'GBP':
-            rates.add(cur + 'GBP=X')
+        if cur != base_currency:
+            rates.add(cur + base_currency + '=X')
         sym_currencies.setdefault(sym, set()).add(cur)
     if callable(load_positions):
         del positions
@@ -160,10 +167,27 @@ async def refresh_quotes(load_positions, progress, workers=2):
     del ctx, symbols, sym_currencies, rates
     gc.collect()
     positions = load_positions() if callable(load_positions) else positions
-    return calculate(positions, cache.__getitem__)
+    totals = calculate(positions, cache.__getitem__, base_currency=base_currency)
+    # Compute top 2 daily gainers and losers across distinct stock tickers
+    moves = []
+    for sym, data in cache.items():
+        if sym.endswith('=X'):
+            continue
+        price, prev = data[0], data[1]
+        if price > 0 and prev > 0:
+            pct = round((price - prev) * 100 / prev, 2)
+            if pct != 0:
+                moves.append((pct, sym))
+    if moves:
+        moves.sort(reverse=True)
+        gainers = [(sym, pct) for pct, sym in moves if pct > 0][:2]
+        losers = [(sym, pct) for pct, sym in reversed(moves) if pct < 0][:2]
+        if gainers or losers:
+            totals[MOVERS] = {'gainers': gainers, 'losers': losers}
+    return totals
 
 
-def calculate(positions, fetch, progress=None):
+def calculate(positions, fetch, progress=None, base_currency='GBP'):
     cache = {}
     def get(symbol):
         if symbol not in cache:
@@ -207,8 +231,8 @@ def calculate(positions, fetch, progress=None):
     for (_, _, currency, _), group in totals.items():
         overall['errors'].extend(group['errors'])
         scale = 1
-        if currency != 'GBP':
-            pair = currency + 'GBP=X'
+        if currency != base_currency:
+            pair = currency + base_currency + '=X'
             try:
                 scale = get(pair)[0]
                 if not scale > 0:
@@ -231,5 +255,5 @@ def calculate(positions, fetch, progress=None):
         overview['errors'].extend(group['errors'])
         if group['asof'] is not None:
             overview['asof'] = min(overview['asof'] or group['asof'], group['asof'])
-    totals[OVERALL] = overall
+    totals[overall_key(base_currency)] = overall
     return totals

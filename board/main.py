@@ -5,7 +5,7 @@ import sys
 import io
 from machine import Pin
 from lcd import Screen
-from market import OVERALL
+from market import MOVERS, overall_key
 
 screen = Screen()
 screen.splash("Starting display")
@@ -13,14 +13,14 @@ time.sleep_ms(1200)
 
 
 stage = 'Startup'
-state = {'pages': {}, 'keys': [], 'status': None, 'progress': None, 'synced': False}
+state = {'pages': {}, 'keys': [], 'status': None, 'progress': None, 'synced': False, 'base_currency': 'GBP', 'privacy': False}
 
 
 REFRESH_SECONDS = 30 * 60
 RETRY_SECONDS = 60
 
 
-def imported_pages(positions):
+def imported_pages(positions, base_currency='GBP'):
     costs = {}
     for p in positions:
         broker = p['broker']
@@ -36,15 +36,26 @@ def imported_pages(positions):
         title = (pie or 'Imported Pies') if account else broker
         pages[key] = [title, tag or broker, 'Invested: %s %.2f' % (currency, cost), 'Waiting for quotes']
     cost_line = 'Waiting for exchange rates'
-    if all(p['currency'] == 'GBP' for p in positions):
-        cost_line = 'Invested: GBP %.2f' % sum(p['cost'] for p in positions)
-    pages[OVERALL] = [OVERALL[0], 'All imported holdings', cost_line, 'Waiting for quotes']
+    if all(p['currency'] == base_currency for p in positions):
+        cost_line = 'Invested: %s %.2f' % (base_currency, sum(p['cost'] for p in positions))
+    overall = overall_key(base_currency)
+    pages[overall] = [overall[0], 'All imported holdings', cost_line, 'Waiting for quotes']
     return pages
+
+
+def sort_keys(pages, base_currency='GBP'):
+    overall = overall_key(base_currency)
+    return sorted(pages, key=lambda k: (k != overall, k != MOVERS, k[0] != 'Trading 212', k[0], k[1] != 'Stocks ISA', k[1], k[2], k[3]))
 
 
 def build_pages(groups, previous):
     pages = {}
+    stamp = time.gmtime()
+    stamp_text = 'Fetched %02d:%02d UTC' % (stamp[3], stamp[4])
     for key, g in groups.items():
+        if key == MOVERS:
+            pages[key] = ('movers', g['gainers'], g['losers'], stamp_text)
+            continue
         broker, account, currency, pie = key
         tag = 'ISA' if account == 'Stocks ISA' else account
         title = (pie or 'Imported Pies') if account else broker
@@ -57,8 +68,6 @@ def build_pages(groups, previous):
                 pages[key] = base + ['No quote: ' + g['errors'][0]]
             continue
         value, cost = g['value'], g['cost']
-        stamp = time.gmtime()
-        stamp_text = 'Fetched %02d:%02d UTC' % (stamp[3], stamp[4])
         pages[key] = (title, currency, value, value-g['previous'], value-cost, cost, stamp_text, tag)
     return pages
 
@@ -67,13 +76,21 @@ def progress(completed, total, symbol):
     state['progress'] = (completed, total, symbol)
 
 
-def load_positions():
+def load_portfolio():
     import json
     with open('portfolio.json') as f:
-        positions = json.load(f)['positions']
+        data = json.load(f)
+    positions = data['positions']
     if not positions:
         raise ValueError('Empty portfolio')
-    return positions
+    base = data.get('base_currency', 'GBP')
+    if base not in ('GBP', 'USD', 'EUR'):
+        base = 'GBP'
+    return positions, base, bool(data.get('privacy', False))
+
+
+def load_positions():
+    return load_portfolio()[0]
 
 
 async def refresh():
@@ -106,9 +123,12 @@ async def refresh():
         state["synced"] = True
     stage = 'Fetch quotes'
     state['status'] = None
-    groups = await refresh_quotes(load_positions, progress, workers=2 if screen.has_psram else 1)
+    base = state['base_currency']
+    groups = await refresh_quotes(load_positions, progress, workers=2 if screen.has_psram else 1, base_currency=base)
     stage = 'Build account pages'
-    state['pages'] = build_pages(groups, state['pages'])
+    pages = build_pages(groups, state['pages'])
+    state['pages'] = pages
+    state['keys'] = sort_keys(pages, base)
     state['progress'] = None
 
 
@@ -143,6 +163,7 @@ async def display_loop():
     changed = time.ticks_ms()
     press_at = changed
     long_handled = False
+    priv_handled = False
     pressed2 = (not button2.value()) if button2 is not None else False
     raw2 = pressed2
     changed2 = changed
@@ -164,11 +185,17 @@ async def display_loop():
             if pressed:
                 press_at = now
                 long_handled = False
+                priv_handled = False
             elif not long_handled:
                 delta = 1
         if pressed and not long_handled and time.ticks_diff(now, press_at) >= 600:
             paused = not paused
             long_handled = True
+            switch_at = time.ticks_add(now, 8000)
+        if pressed and long_handled and not priv_handled and time.ticks_diff(now, press_at) >= 2000:
+            paused = not paused  # undo the 0.6s pause toggle
+            state['privacy'] = not state['privacy']
+            priv_handled = True
             switch_at = time.ticks_add(now, 8000)
 
         if button2 is not None:
@@ -193,7 +220,12 @@ async def display_loop():
                 selected = keys[(keys.index(selected) + step) % len(keys)]
                 switch_at = time.ticks_add(now, 8000)
             page = pages.get(selected)
-            if isinstance(page, tuple):
+            nav = '%d/%d%s' % (keys.index(selected) + 1, len(keys), ' ||' if paused else '')
+            if isinstance(page, tuple) and page[0] == 'movers':
+                screen.led(0, 0, 0)
+                stamp = ('Updating %d/%d' % progress_now[:2]) if progress_now else ('Refresh delayed' if status_now else page[3])
+                screen.movers(page[1], page[2], stamp, nav)
+            elif isinstance(page, tuple):
                 day = round(page[3], 2)
                 screen.led(0, 20, 0) if day > 0 else screen.led(20, 0, 0) if day < 0 else screen.led(0, 0, 0)
                 if progress_now:
@@ -201,8 +233,7 @@ async def display_loop():
                     page = page[:6] + ('Updating %d/%d' % (done, total), page[7])
                 elif status_now:
                     page = page[:6] + ('Refresh delayed', page[7])
-                nav = '%d/%d%s' % (keys.index(selected) + 1, len(keys), ' ||' if paused else '')
-                screen.portfolio(*(page + (nav,)))
+                screen.portfolio(*(page + (nav, state['privacy'])))
             elif page is not None:
                 screen.led(0, 0, 0)
                 if progress_now:
@@ -226,11 +257,13 @@ async def run_app():
 
 
 def main():
-    positions = load_positions()
-    pages = imported_pages(positions)
+    positions, base, privacy = load_portfolio()
+    pages = imported_pages(positions, base)
     del positions
+    state['base_currency'] = base
+    state['privacy'] = privacy
     state['pages'] = pages
-    state['keys'] = sorted(pages, key=lambda k: (k != OVERALL, k[0] != 'Trading 212', k[0], k[1] != 'Stocks ISA', k[1], k[2], k[3]))
+    state['keys'] = sort_keys(pages, base)
     gc.collect()
     asyncio.run(run_app())
 

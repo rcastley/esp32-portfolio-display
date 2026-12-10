@@ -111,28 +111,67 @@ class Layout:
         self.text(25, 14 if compact else 10, name, 0 if compact else 1, limit=title_width)
         self.text(305, 14, unit, color=MUTED, right=True)
 
-    def portfolio(self, name, currency, value, day, gain, cost, stamp, account="", nav=""):
+    def portfolio(self, name, currency, value, day, gain, cost, stamp, account="", nav="", privacy=False):
         self.header(name, (account + " / " if account else "") + currency)
         prefix = {'GBP':'£', 'EUR':'€', 'USD':'$'}.get(currency, '')
-        balance = prefix + amount(value)
-        self.text(14, 40, balance, 3 if len(balance) <= 12 else 2, limit=255 if nav else 306)
+        prev = value - day
+        day_pct = round(day * 100 / prev, 2) if prev else 0.0
+        open_pct = round(gain * 100 / cost, 2) if cost else None
+        pct_str = lambda v: ('%+.2f%%' if v != 0 else '%.2f%%') % (0.0 if v == 0 else v)
+        pct_col = lambda v: MINT if v > 0 else CORAL if v < 0 else WHITE
+
+        if privacy:
+            self.text(14, 48, prefix + ' ----', 2, MUTED, limit=255 if nav else 306)
+        else:
+            balance = prefix + amount(value)
+            self.text(14, 40, balance, 3 if len(balance) <= 12 else 2, limit=255 if nav else 306)
         if nav:
             self.text(305, 56, nav, color=MUTED, right=True)
         self.fb.hline(15, 85, 290, wire(LINE))
         self.fb.vline(159, 97, 40, wire(LINE))
-        for x, label, change in ((15, 'Day change', day), (174, 'Open gain / loss', gain)):
-            self.text(x, 95, label, color=MUTED)
-            rounded = round(change, 2)
-            number = amount(rounded, True)
-            self.text(x, 115, number, 2 if len(number) <= 10 else 1,
-                      MINT if rounded > 0 else CORAL if rounded < 0 else WHITE, limit=135)
-        self.fb.hline(15, 145, 290, wire(LINE))
-        if cost:
-            pct = round(gain * 100 / cost, 2)
-            rate = ('%+.2f%%' if pct != 0 else '%.2f%%') % (0.0 if pct == 0 else pct)
+
+        # Left column: Day change (with % on label row, or % as main figure in privacy mode)
+        self.text(15, 95, 'Day change', color=MUTED)
+        if privacy:
+            self.text(15, 115, pct_str(day_pct), 2, pct_col(day_pct), limit=135)
         else:
-            rate = 'n/a'
-        self.text(15, 151, 'Return ' + rate, color=MUTED, limit=137)
+            self.text(150, 95, pct_str(day_pct), color=pct_col(day_pct) if day_pct != 0 else MUTED, right=True)
+            rounded = round(day, 2)
+            number = amount(rounded, True)
+            self.text(15, 115, number, 2 if len(number) <= 10 else 1, pct_col(rounded), limit=135)
+
+        # Right column: Open gain / loss
+        self.text(174, 95, 'Open gain / loss', color=MUTED)
+        if privacy:
+            rate = pct_str(open_pct) if open_pct is not None else 'n/a'
+            self.text(174, 115, rate, 2, pct_col(open_pct) if open_pct is not None else MUTED, limit=135)
+        else:
+            rounded = round(gain, 2)
+            number = amount(rounded, True)
+            self.text(174, 115, number, 2 if len(number) <= 10 else 1, pct_col(rounded), limit=135)
+
+        self.fb.hline(15, 145, 290, wire(LINE))
+        left_foot = 'Privacy mode' if privacy else ('Return ' + (pct_str(open_pct) if open_pct is not None else 'n/a'))
+        self.text(15, 151, left_foot, color=MUTED, limit=137)
+        self.text(305, 151, stamp, right=True, color=MUTED)
+
+    def movers(self, gainers, losers, stamp, nav=""):
+        self.header('Top movers', 'Today')
+        self.fb.hline(15, 40, 290, wire(LINE))
+        self.fb.vline(159, 48, 88, wire(LINE))
+        for x, rx, title, items, color in (
+            (15, 150, 'Gainers', gainers, MINT),
+            (174, 305, 'Losers', losers, CORAL),
+        ):
+            self.text(x, 48, title, color=MUTED)
+            if not items:
+                self.text(x, 76, 'None', color=MUTED)
+            for idx, (sym, pct) in enumerate(items[:2]):
+                y = 74 + idx * 32
+                self.text(x, y, sym, 1, WHITE, limit=76)
+                self.text(rx, y + 2, '%+.2f%%' % pct, 0, color, right=True)
+        self.fb.hline(15, 145, 290, wire(LINE))
+        self.text(15, 151, nav or 'Daily %', color=MUTED, limit=137)
         self.text(305, 151, stamp, right=True, color=MUTED)
 
     def progress(self, completed, total, symbol):

@@ -100,9 +100,18 @@ aside{
 /* Authentic 320x172 ESP32-S3-LCD-1.47B preview */
 .device-wrap{padding-top:14px;border-top:1px solid var(--line)}
 .board-select{
-  width:100%;margin:0 0 10px;padding:6px 9px;border-radius:6px;
+  width:100%;margin:0 0 8px;padding:6px 9px;border-radius:6px;
   border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:12.5px;
 }
+.disp-opts{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;
+  font-size:12px;color:var(--muted);
+}
+.disp-opts select{
+  padding:3px 7px;border-radius:5px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font-size:12px;
+}
+.disp-opts label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
 .bezel{
   position:relative;background:#090D11;padding:10px 14px 10px 10px;border-radius:14px;
   border:1px solid #26323B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
@@ -360,6 +369,10 @@ dialog::backdrop{background:rgba(10,16,22,.58)}
         <option value="c6">Waveshare ESP32-C6-Touch-LCD-1.47</option>
         <option value="td">LilyGo T-Display-S3 (1.9&quot;)</option>
       </select>
+      <div class="disp-opts">
+        <label>Overall <select id="baseCurrency" aria-label="Overall total currency"><option>GBP</option><option>USD</option><option>EUR</option></select></label>
+        <label><input type="checkbox" id="privacyMode"> Privacy (% only)</label>
+      </div>
       <div class="bezel" id="bezel" aria-label="ESP32 screen preview">
         <span class="led-dot" id="ledDot" aria-hidden="true"></span>
         <div class="lcd">
@@ -568,14 +581,16 @@ function buildPreviewPages() {
       stamp: 'Cost basis only'
     };
   });
-  const allGbp = positions.every(p => p.currency === 'GBP');
-  const totalGbp = positions.reduce((a, p) => a + p.cost, 0);
+  const base = el('baseCurrency').value || 'GBP';
+  const allBase = positions.every(p => p.currency === base);
+  const totalBase = positions.reduce((a, p) => a + p.cost, 0);
   entries.push({
-    sort: [0, 0, '', 0, '', 'GBP', ''],
+    sort: [0, 0, '', 0, '', base, ''],
     title: 'Overall total',
-    unit: 'GBP',
-    balance: allGbp ? fmtMoney('GBP', totalGbp) : 'FX on board',
-    stamp: allGbp ? 'Cost basis only' : 'Multi-currency'
+    unit: base,
+    currency: base,
+    balance: allBase ? fmtMoney(base, totalBase) : 'FX on board',
+    stamp: allBase ? 'Cost basis only' : 'Multi-currency'
   });
   entries.sort((a, b) => {
     for (let i = 0; i < a.sort.length; i++) {
@@ -604,9 +619,15 @@ function renderPreview() {
   }
   previewIndex = ((previewIndex % pages.length) + pages.length) % pages.length;
   const page = pages[previewIndex];
+  const priv = el('privacyMode').checked;
+  const cur = page.unit.split('/').pop().trim();
+  const sym = { GBP: '£', EUR: '€', USD: '$' }[cur] || '';
   el('lcdTitle').textContent = page.title;
   el('lcdUnit').textContent = page.unit;
-  el('lcdBalance').textContent = page.balance;
+  el('lcdBalance').textContent = priv ? (sym + ' ----') : page.balance;
+  el('lcdDay').textContent = priv ? '0.00%' : '0.00';
+  el('lcdGain').textContent = priv ? '0.00%' : '0.00';
+  el('lcdReturn').textContent = priv ? 'Privacy mode' : 'Return 0.00%';
   el('lcdIndex').textContent = (previewIndex + 1) + '/' + pages.length;
   el('lcdStamp').textContent = page.stamp;
   el('pageCount').textContent = 'Page ' + (previewIndex + 1) + ' of ' + pages.length;
@@ -815,8 +836,11 @@ dz.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
 el('restore').onchange = async e => {
   try {
     const [file] = e.target.files; if (!file) return;
-    const { positions } = JSON.parse(await file.text());
+    const parsed = JSON.parse(await file.text());
+    const { positions } = parsed;
     if (!Array.isArray(positions) || !positions.length) throw Error('No saved positions.');
+    if (['GBP', 'USD', 'EUR'].includes(parsed.base_currency)) el('baseCurrency').value = parsed.base_currency;
+    if (typeof parsed.privacy === 'boolean') el('privacyMode').checked = parsed.privacy;
     const restored = new Map();
     for (const p of positions) {
       if (!p || !['Trading 212', 'E*TRADE'].includes(p.broker) ||
@@ -852,7 +876,12 @@ el('save').onclick = () => {
     return;
   }
   const positions = all.map(({ rawSymbol, kept, ...clean }) => clean);
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ positions }, null, 2)], { type: 'application/json' }));
+  const payload = {
+    base_currency: el('baseCurrency').value || 'GBP',
+    privacy: el('privacyMode').checked,
+    positions
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a'); a.href = url; a.download = 'portfolio.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   setStatus('Downloaded portfolio.json (' + positions.length + ' positions).', 'ok');
@@ -876,6 +905,8 @@ function updateBoardPreview() {
   el('specInput').textContent = b.inputText;
 }
 el('boardSelect').onchange = updateBoardPreview;
+el('baseCurrency').onchange = renderPreview;
+el('privacyMode').onchange = renderPreview;
 
 /* Built-in help */
 const HELP = {
