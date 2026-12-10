@@ -72,6 +72,9 @@ class Layout:
 
     def text(self, x, y, text, font=0, color=WHITE, right=False, limit=320):
         chars, widths, w, h, slot, data = self.fonts[font]
+        y0 = getattr(self.fb, 'y0', None)
+        if y0 is not None and (y + h <= y0 or y >= y0 + self.fb.h):
+            return
         indices = []
         width = 0
         for c in text:

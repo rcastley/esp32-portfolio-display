@@ -57,9 +57,8 @@ def build_pages(groups, previous):
                 pages[key] = base + ['No quote: ' + g['errors'][0]]
             continue
         value, cost = g['value'], g['cost']
-        epoch_offset = 946684800 if time.gmtime(0)[0] == 2000 else 0
-        stamp = time.gmtime(g['asof'] - epoch_offset)
-        stamp_text = '%02d/%02d %02d:%02d UTC' % (stamp[2], stamp[1], stamp[3], stamp[4])
+        stamp = time.gmtime()
+        stamp_text = 'Fetched %02d:%02d UTC' % (stamp[3], stamp[4])
         pages[key] = (title, currency, value, value-g['previous'], value-cost, cost, stamp_text, tag)
     return pages
 

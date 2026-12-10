@@ -90,7 +90,7 @@ class Screen:
             # Waveshare ESP32-C6-Touch-LCD-1.47: JD9853 320x172 on SPI(1), no LED, touch on 20/21.
             Pin(4, Pin.OUT, value=1)  # deselect SD card
             self.light = Pin(23, Pin.OUT, value=1)
-            self.spi = SPI(1, baudrate=20_000_000, polarity=0, phase=0,
+            self.spi = SPI(1, baudrate=40_000_000, polarity=0, phase=0,
                            sck=Pin(1), mosi=Pin(2), miso=Pin(3))
             self._write = self.spi.write
             cs_pin, dc_pin, rst_pin = 14, 15, 22
@@ -112,8 +112,8 @@ class Screen:
 
         self._init_panel(panel_mode)
 
-        # Use a full-screen buffer on PSRAM boards, or 8-row strips (~5 KB) on C6.
-        self.band_h = self.height if self.has_psram else 8
+        # Use a full-screen buffer on PSRAM boards, or 43-row strips (4 bands) on C6.
+        self.band_h = self.height if self.has_psram else 43
         self.pixels = bytearray(320 * self.band_h * 2)
         fb = framebuf.FrameBuffer(self.pixels, 320, self.band_h, framebuf.RGB565)
         self._band = None if self.has_psram else _BandFB(fb, self.band_h)
