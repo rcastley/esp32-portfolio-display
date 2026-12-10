@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610" role="img" aria-label="Mockup of the local import.html portfolio importer web UI">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 644" width="960" height="644" role="img" aria-label="Mockup of the local import.html portfolio importer web UI">
   <defs>
     <clipPath id="winClip">
-      <rect width="960" height="610" rx="12"/>
+      <rect width="960" height="644" rx="12"/>
     </clipPath>
   </defs>
 
   <g clip-path="url(#winClip)" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif">
     <!-- App background -->
-    <rect width="960" height="610" fill="#0D161F"/>
+    <rect width="960" height="644" fill="#0D161F"/>
 
     <!-- Header bar -->
     <rect width="960" height="52" fill="#14202C"/>
@@ -32,8 +32,8 @@
     <text x="863" y="30" text-anchor="middle" fill="#101B25" font-size="12.5" font-weight="650">Download portfolio.json</text>
 
     <!-- Left rail -->
-    <rect x="0" y="53" width="332" height="557" fill="#14202C"/>
-    <line x1="332" y1="53" x2="332" y2="610" stroke="#293A47" stroke-width="1"/>
+    <rect x="0" y="53" width="332" height="591" fill="#14202C"/>
+    <line x1="332" y1="53" x2="332" y2="644" stroke="#293A47" stroke-width="1"/>
 
     <!-- Add holdings section -->
     <text x="18" y="76" fill="#F2F3E9" font-size="13.5" font-weight="650">Add holdings</text>
@@ -71,16 +71,25 @@
     <text x="28" y="318" fill="#F2F3E9" font-size="12">Waveshare ESP32-S3-LCD-1.47B</text>
     <path d="M298 312l4 4 4-4" stroke="#98A9B0" stroke-width="1.4" fill="none" stroke-linecap="round"/>
 
+    <!-- Display options: Overall currency + Privacy toggle -->
+    <text x="18" y="352" fill="#98A9B0" font-size="11.5" font-weight="500">Overall</text>
+    <rect x="64" y="336" width="66" height="24" rx="5" fill="#1B2A38" stroke="#293A47"/>
+    <text x="74" y="352" fill="#F2F3E9" font-size="11.5">GBP</text>
+    <path d="M114 346l3.5 3.5 3.5-3.5" stroke="#98A9B0" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+
+    <rect x="196" y="341" width="14" height="14" rx="3" fill="#1B2A38" stroke="#364A5B"/>
+    <text x="217" y="352" fill="#98A9B0" font-size="11.5" font-weight="500">Privacy (% only)</text>
+
     <!-- Mini hardware bezel preview -->
-    <rect x="18" y="338" width="296" height="172" rx="14" fill="#090D11" stroke="#26323B"/>
-    <circle cx="306" cy="424" r="3" fill="#91E5B8"/>
-    <g transform="translate(28,348)">
+    <rect x="18" y="370" width="296" height="172" rx="14" fill="#090D11" stroke="#26323B"/>
+    <circle cx="306" cy="456" r="3" fill="#91E5B8"/>
+    <g transform="translate(28,380)">
       <rect width="270" height="152" rx="6" fill="#101B25"/>
       <rect x="12" y="12" width="3" height="13" fill="#EACB88"/>
       <text x="22" y="23" fill="#F2F3E9" font-size="12.5" font-weight="650">Global ETFs</text>
       <text x="258" y="22" text-anchor="end" fill="#A5B4BA" font-size="10.5">ISA / GBP</text>
       <text x="12" y="57" fill="#F2F3E9" font-size="22" font-weight="700">£12,450.00</text>
-      <text x="258" y="54" text-anchor="end" fill="#A5B4BA" font-size="10.5">2/5</text>
+      <text x="258" y="54" text-anchor="end" fill="#A5B4BA" font-size="10.5">3/6</text>
       <line x1="12" y1="68" x2="258" y2="68" stroke="#384650" stroke-width="1"/>
       <line x1="135" y1="76" x2="135" y2="115" stroke="#384650" stroke-width="1"/>
       <text x="12" y="86" fill="#A5B4BA" font-size="10">Day change</text>
@@ -93,20 +102,20 @@
     </g>
 
     <!-- Preview pager -->
-    <rect x="18" y="520" width="46" height="24" rx="5" fill="#1B2A38" stroke="#293A47"/>
-    <text x="41" y="536" text-anchor="middle" fill="#F2F3E9" font-size="11.5">Prev</text>
-    <rect x="70" y="520" width="46" height="24" rx="5" fill="#1B2A38" stroke="#293A47"/>
-    <text x="93" y="536" text-anchor="middle" fill="#F2F3E9" font-size="11.5">Next</text>
-    <text x="314" y="536" text-anchor="end" fill="#98A9B0" font-size="11.5">Page 2 of 5</text>
+    <rect x="18" y="552" width="46" height="24" rx="5" fill="#1B2A38" stroke="#293A47"/>
+    <text x="41" y="568" text-anchor="middle" fill="#F2F3E9" font-size="11.5">Prev</text>
+    <rect x="70" y="552" width="46" height="24" rx="5" fill="#1B2A38" stroke="#293A47"/>
+    <text x="93" y="568" text-anchor="middle" fill="#F2F3E9" font-size="11.5">Next</text>
+    <text x="314" y="568" text-anchor="end" fill="#98A9B0" font-size="11.5">Page 3 of 6</text>
 
     <!-- Fixed 2-column hardware spec tiles -->
-    <rect x="18" y="554" width="145" height="40" rx="6" fill="#1B2A38" stroke="#293A47"/>
-    <text x="26" y="569" fill="#98A9B0" font-size="10.5">Status LED</text>
-    <text x="26" y="585" fill="#F2F3E9" font-size="12" font-weight="600">GPIO 38 RGB</text>
+    <rect x="18" y="586" width="145" height="40" rx="6" fill="#1B2A38" stroke="#293A47"/>
+    <text x="26" y="601" fill="#98A9B0" font-size="10.5">Status LED</text>
+    <text x="26" y="617" fill="#F2F3E9" font-size="12" font-weight="600">GPIO 38 RGB</text>
 
-    <rect x="169" y="554" width="145" height="40" rx="6" fill="#1B2A38" stroke="#293A47"/>
-    <text x="177" y="569" fill="#98A9B0" font-size="10.5">Controls</text>
-    <text x="177" y="585" fill="#F2F3E9" font-size="12" font-weight="600">BOOT tap / hold</text>
+    <rect x="169" y="586" width="145" height="40" rx="6" fill="#1B2A38" stroke="#293A47"/>
+    <text x="177" y="601" fill="#98A9B0" font-size="10.5">Controls</text>
+    <text x="177" y="617" fill="#F2F3E9" font-size="12" font-weight="600">BOOT tap / hold</text>
 
     <!-- Right workspace toolbar -->
     <rect x="333" y="53" width="627" height="48" fill="#14202C"/>
@@ -133,7 +142,7 @@
     <text x="834" y="81" fill="#768A94" font-size="11.5">Filter symbol...</text>
 
     <!-- Framed table -->
-    <rect x="350" y="116" width="592" height="440" rx="8" fill="#14202C" stroke="#293A47"/>
+    <rect x="350" y="116" width="592" height="474" rx="8" fill="#14202C" stroke="#293A47"/>
 
     <!-- Table header -->
     <text x="364" y="140" fill="#98A9B0" font-size="11.5" font-weight="600">Account / Pie</text>
@@ -199,9 +208,9 @@
     <line x1="350" y1="396" x2="942" y2="396" stroke="#293A47" stroke-width="1"/>
 
     <!-- Bottom status bar -->
-    <rect x="333" y="574" width="627" height="36" fill="#14202C"/>
-    <line x1="333" y1="574" x2="960" y2="574" stroke="#293A47" stroke-width="1"/>
-    <text x="350" y="596" fill="#91E5B8" font-size="12" font-weight="500">Updated Stocks ISA.</text>
-    <text x="942" y="596" text-anchor="end" fill="#98A9B0" font-size="12">6 positions, 6 unique tickers</text>
+    <rect x="333" y="608" width="627" height="36" fill="#14202C"/>
+    <line x1="333" y1="608" x2="960" y2="608" stroke="#293A47" stroke-width="1"/>
+    <text x="350" y="630" fill="#91E5B8" font-size="12" font-weight="500">Updated Stocks ISA.</text>
+    <text x="942" y="630" text-anchor="end" fill="#98A9B0" font-size="12">6 positions, 6 unique tickers</text>
   </g>
 </svg>
